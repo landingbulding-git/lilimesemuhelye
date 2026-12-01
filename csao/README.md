@@ -30,10 +30,22 @@ Local test with Cloudflare's test keys: put `TURNSTILE_SECRET` and
 `PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA`, then
 `wrangler pages dev`. `npm test` covers the endpoint.
 
+## Admin
+
+`/admin` lists signups and approves organisations. User `admin`; the password
+is the `ADMIN_PASSWORD` Pages secret (12+ characters, otherwise the page stays
+closed). Set or change it, then redeploy:
+
+```bash
+npx wrangler@4.170.0 pages secret put ADMIN_PASSWORD --project-name csao-lilimesemuhelye
+```
+
+Ten wrong passwords lock that IP address for 15 minutes.
+
 `src/styles/global.css` is a copy of the marketing site's tokens.
 
 ## Not done yet
 
-- Organisation approval and shelter invite links.
-- No page to view signups yet (use `wrangler d1 execute csao --remote`).
+- Shelter invite links.
+- Email notification of new signups.
 - Videos and the terms (Feltételek) are placeholders.
