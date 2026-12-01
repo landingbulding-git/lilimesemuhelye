@@ -6,20 +6,30 @@ import { onRequestPost } from '../functions/api/register.js';
 
 let verdict;
 let inserts;
+let emails;
+let pending;
+let emailStatus;
 beforeEach(() => {
   verdict = { success: true, action: 'resident', hostname: 'good.example' };
   inserts = [];
-  globalThis.fetch = async () => Response.json(verdict);
+  emails = [];
+  pending = [];
+  emailStatus = 200;
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).includes('sequenzy')) return Response.json(verdict);
+    emails.push({ headers: init.headers, body: JSON.parse(init.body) });
+    return new Response('{}', { status: emailStatus });
+  };
 });
 
 const env = {
   TURNSTILE_SECRET: 's',
   TURNSTILE_HOSTNAMES: 'good.example',
-  DB: { prepare: (sql) => ({ bind: (...values) => ({ run: async () => inserts.push({ sql, values }) }) }) },
+  DB: { prepare: (sql) => ({ bind: (...values) => ({ run: async () => ({ meta: { changes: 1, last_row_id: inserts.push({ sql, values }) } }) }) }) },
 };
 const valid = { form: 'resident', name: ' Teszt Anna ', phone: '+36 20 123 4567', email: 'A@Example.com', terms: 'on', 'cf-turnstile-response': 't' };
 const post = (over = {}, e = env) =>
-  onRequestPost({ env: e, request: new Request('https://x/api/register', { method: 'POST', body: new URLSearchParams({ ...valid, ...over }) }) });
+  onRequestPost({ env: e, waitUntil: (p) => pending.push(p), request: new Request('https://x/api/register', { method: 'POST', body: new URLSearchParams({ ...valid, ...over }) }) });
 
 test('stores a valid signup, trimmed, with the email lowercased', async () => {
   assert.equal((await post()).status, 200);
@@ -53,7 +63,10 @@ test('both forms write to the real schema, and only an exact repeat is ignored',
   const db = new DatabaseSync(':memory:');
   const dir = new URL('../migrations/', import.meta.url);
   for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), 'utf8'));
-  const real = { ...env, DB: { prepare: (sql) => ({ bind: (...v) => ({ run: async () => db.prepare(sql).run(...v) }) }) } };
+  const real = { ...env, DB: { prepare: (sql) => ({ bind: (...v) => ({ run: async () => {
+    const r = db.prepare(sql).run(...v);
+    return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } };
+  } }) }), } };
   const count = (t) => db.prepare(`SELECT count(*) AS n FROM ${t}`).get().n;
 
   for (const over of [{}, {}, { name: 'Másik Név' }]) assert.equal((await post(over, real)).status, 200);
@@ -71,5 +84,55 @@ test('both forms write to the real schema, and only an exact repeat is ignored',
   const org = { form: 'organisation', organisation: 'Teszt Otthon', contactName: 'Teszt Elek', contactPhone: '+36201234567' };
   assert.equal((await post(org, real)).status, 200);
   assert.deepEqual({ ...db.prepare('SELECT name, status FROM organisations').get() }, { name: 'Teszt Otthon', status: 'pending' });
+});
+
+const orgForm = { form: 'organisation', organisation: 'Árvíz Otthon', contactName: 'Teszt Elek', contactPhone: '+36201234567' };
+const withKey = { ...env, SEQUENZY_SEND_KEY: 'k' };
+const organisation = async (over = {}, e = withKey) => {
+  verdict = { success: true, action: 'organisation', hostname: 'good.example' };
+  const res = await post({ ...orgForm, ...over }, e);
+  await Promise.all(pending);
+  return res;
+};
+
+test('emails a new organisation its own invite link, untracked', async () => {
+  assert.equal((await organisation()).status, 200);
+  assert.equal(emails.length, 1);
+  const { headers, body } = emails[0];
+  assert.equal(body.to, 'a@example.com');
+  assert.equal(body.slug, 'untitled-transactional-email');
+  assert.deepEqual(body.variables, { SZERVEZET_NEV: 'Árvíz Otthon', MEGHIVO_LINK: 'https://csao.lilimesemuhelye.hu#%C3%81rv%C3%ADz%20Otthon' });
+  assert.equal(body.trackingSettings.clickTracking, false);
+  assert.equal(headers['Idempotency-Key'], 'csao-organisation-1');
+});
+
+test('does not greet with a name that carries a web address', async () => {
+  await organisation({ organisation: 'Nyerj itt: https://evil.example' });
+  assert.equal(emails[0].body.variables.SZERVEZET_NEV, 'Szervezet');
+});
+
+test('sends nothing to mothers, on rejected input, or without a key', async () => {
+  await post({}, withKey);
+  await organisation({ terms: '' });
+  await organisation({}, env);
+  assert.equal(emails.length, 0);
+});
+
+test('still registers when the email fails', async () => {
+  emailStatus = 500;
+  assert.equal((await organisation()).status, 200);
+});
+
+test('a repeated organisation signup is not emailed twice', async () => {
+  const db = new DatabaseSync(':memory:');
+  const dir = new URL('../migrations/', import.meta.url);
+  for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), 'utf8'));
+  const real = { ...withKey, DB: { prepare: (sql) => ({ bind: (...v) => ({ run: async () => {
+    const r = db.prepare(sql).run(...v);
+    return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } };
+  } }) }) } };
+  await organisation({}, real);
+  await organisation({}, real);
+  assert.equal(emails.length, 1);
 });
 

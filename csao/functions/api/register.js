@@ -1,4 +1,5 @@
-// Cloudflare Pages Function: POST /api/register. Write-only, nothing here reads signups back.
+// Cloudflare Pages Function: POST /api/register. Never returns stored signups.
+import { sendInvite } from '../../lib/invite-email.js';
 
 // Bump when the terms text is published or changes.
 const TERMS_VERSION = 'nincs-kozzeteve';
@@ -55,7 +56,7 @@ async function isHuman(token, action, request, env) {
   }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (Number(request.headers.get('Content-Length')) > 20_000) return reply(413, FAILED);
   let data;
   try {
@@ -93,11 +94,16 @@ export async function onRequestPost({ request, env }) {
       : 'ON CONFLICT DO NOTHING';
   try {
     // A repeat answers like a first signup, so nobody can probe who is registered.
-    await env.DB.prepare(
+    const { meta } = await env.DB.prepare(
       `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')}) ${onRepeat}`,
     )
       .bind(...values)
       .run();
+    // Only a new organisation gets the email, so an exact repeat sends nothing.
+    if (type === 'organisation' && meta.changes > 0) {
+      const [name, email] = values;
+      waitUntil(sendInvite(env, { id: meta.last_row_id, name, email }));
+    }
   } catch (err) {
     console.error('signup insert failed', table, err.message);
     return reply(500, FAILED);

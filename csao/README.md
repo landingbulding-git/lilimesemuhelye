@@ -46,9 +46,18 @@ npx wrangler@4.170.0 pages secret put ADMIN_PASSWORD --project-name csao-lilimes
 
 Ten wrong passwords lock that IP address for 15 minutes.
 
+## Email
+
+A new organisation gets the Sequenzy template `szervezet-meghivo` (slug
+`untitled-transactional-email`) with its invite link, sent by
+`lib/invite-email.js` using the `SEQUENZY_SEND_KEY` Pages secret. A failed send
+is only logged; the signup is kept. Local runs send nothing, because
+`.dev.vars` has no key.
+
 `src/styles/global.css` is a copy of the marketing site's tokens.
 
 ## Not done yet
 
 - Email notification of new signups.
+- No retry or admin marker for a failed invite email.
 - Videos and the terms (Feltételek) are placeholders.
