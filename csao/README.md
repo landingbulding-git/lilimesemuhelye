@@ -14,8 +14,10 @@ npm run dev   # http://localhost:4322/szervezetregisztracio (from the repo root 
 npm run build
 ```
 
-Deploy: a second Vercel project on this repo with **Root Directory = `csao`**,
-domain `csao.lilimesemuhelye.hu`.
+Deploy: Cloudflare Pages project `csao-lilimesemuhelye`, connected to this
+repo with root directory `csao`. A push to `main` that touches `csao/` builds
+and deploys it. Wrangler and API calls read the token from `csao/.env`
+(ignored by git).
 
 `src/styles/global.css` is a copy of the marketing site's tokens.
 
