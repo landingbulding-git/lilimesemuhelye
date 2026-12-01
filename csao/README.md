@@ -46,6 +46,14 @@ npx wrangler@4.170.0 pages secret put ADMIN_PASSWORD --project-name csao-lilimes
 
 Ten wrong passwords lock that IP address for 15 minutes.
 
+## Questions after signup
+
+Defined in `lib/questions.js`. `/api/register` returns a one-time key to a
+resident (only its hash is stored) and `/api/answers` saves each answer with it.
+Once the declaration is accepted, the answers are locked. Signing up again with
+the same details resumes unfinished questions. Bump `DECLARATION.version` when
+its wording changes.
+
 ## Email
 
 A new organisation gets the Sequenzy template `szervezet-meghivo` (slug

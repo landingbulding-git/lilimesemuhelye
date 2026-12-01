@@ -1,5 +1,6 @@
 // Cloudflare Pages Function: POST /api/register. Never returns stored signups.
 import { sendInvite } from '../../lib/invite-email.js';
+import { hashToken } from '../../lib/token.js';
 
 // Bump when the terms text is published or changes.
 const TERMS_VERSION = 'nincs-kozzeteve';
@@ -34,7 +35,7 @@ const VALID = {
 };
 
 const FAILED = 'A regisztráció most nem sikerült. Érdemes kicsit később újra próbálkozni.';
-const reply = (status, error) => Response.json(error ? { error } : { ok: true }, { status });
+const reply = (status, error, extra) => Response.json(error ? { error } : { ok: true, ...extra }, { status });
 
 async function isHuman(token, action, request, env) {
   const hostnames = (env.TURNSTILE_HOSTNAMES ?? '').split(',').map((h) => h.trim()).filter(Boolean);
@@ -87,10 +88,19 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   columns.push('terms_version');
   values.push(TERMS_VERSION);
-  // A repeat may only fill in a missing shelter (signed up first without the link).
+  // Lets this browser, and only it, answer the questions that follow.
+  const token = type === 'resident' ? crypto.randomUUID() : undefined;
+  if (token) {
+    columns.push('answers_token_hash');
+    values.push(await hashToken(token));
+  }
+  // A repeat may only fill in a missing shelter (signed up first without the link),
+  // and resume unfinished questions. Finished answers stay locked.
   const onRepeat =
     type === 'resident'
-      ? 'ON CONFLICT (email, name, phone) DO UPDATE SET organisation_name = COALESCE(organisation_name, excluded.organisation_name)'
+      ? `ON CONFLICT (email, name, phone) DO UPDATE SET
+          organisation_name = COALESCE(organisation_name, excluded.organisation_name),
+          answers_token_hash = CASE WHEN declaration_accepted_at IS NULL THEN excluded.answers_token_hash ELSE answers_token_hash END`
       : 'ON CONFLICT DO NOTHING';
   try {
     // A repeat answers like a first signup, so nobody can probe who is registered.
@@ -108,5 +118,6 @@ export async function onRequestPost({ request, env, waitUntil }) {
     console.error('signup insert failed', table, err.message);
     return reply(500, FAILED);
   }
-  return reply(200);
+  // Always returned for residents, so a repeat looks like a first signup.
+  return reply(200, null, token && { token });
 }

@@ -33,7 +33,7 @@ const post = (over = {}, e = env) =>
 
 test('stores a valid signup, trimmed, with the email lowercased', async () => {
   assert.equal((await post()).status, 200);
-  assert.match(inserts[0].sql, /INSERT INTO residents \(name, phone, email, organisation_name, terms_version\)/);
+  assert.match(inserts[0].sql, /INSERT INTO residents \(name, phone, email, organisation_name, terms_version, answers_token_hash\)/);
   assert.deepEqual(inserts[0].values.slice(0, 3), ['Teszt Anna', '+36 20 123 4567', 'a@example.com']);
 });
 

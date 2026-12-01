@@ -2,10 +2,10 @@
 // Split signup page shared by organisations and residents.
 import AppLayout from '../layouts/AppLayout.astro';
 import PortraitVideo from './PortraitVideo.astro';
+import Questionnaire from './Questionnaire.astro';
 
 interface Props {
   formType: 'organisation' | 'resident';
-  successMessage?: string;
   /** Page to open on success, with the organisation name in its fragment. */
   nextPage?: string;
   pageTitle: string;
@@ -16,7 +16,7 @@ interface Props {
   videoSrc?: string;
 }
 
-const { formType, successMessage, nextPage, pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.props;
+const { formType, nextPage, pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.props;
 // Public by design. Local testing overrides it with Cloudflare's test key.
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167PGDw8zI';
 ---
@@ -25,7 +25,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
   <main class="grid min-h-svh lg:grid-cols-[3fr_2fr]">
     <section class="flex items-center justify-center px-[max(20px,4vw)] py-[clamp(40px,6vw,80px)]">
       <div class="flex w-full max-w-[520px] flex-col gap-[clamp(24px,3vw,36px)]">
-        <div class="flex flex-col gap-[16px]">
+        <div id="intro" class="flex flex-col gap-[16px]">
           <svg width="132" height="24" viewBox="0 0 132 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" class="text-terracotta">
             <path d="M2 12c7-9 15-9 22 0s15 9 22 0"></path>
             <circle cx="66" cy="12" r="3.5"></circle>
@@ -42,7 +42,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
         </div>
 
         {/* post, so personal data never ends up in the URL if the script fails. */}
-        <form id="signup" method="post" action="/api/register" data-success={successMessage} data-next={nextPage} class="flex flex-col gap-[18px]">
+        <form id="signup" method="post" action="/api/register" data-next={nextPage} class="flex flex-col gap-[18px]">
           <input type="hidden" name="form" value={formType} />
           {formType === 'resident' && <input type="hidden" name="shelter" />}
           {
@@ -78,8 +78,9 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
           <noscript><p class="m-0 text-center text-[14px] text-terracotta">A regisztrációhoz engedélyezni kell a JavaScriptet.</p></noscript>
         </form>
 
-        {/* Outside the form so it stays visible when the form is hidden on success. */}
-        <p id="status" role="status" class="m-0 text-center text-[15px] leading-[1.55] text-terracotta empty:hidden data-[ok]:text-[19px] data-[ok]:text-slate"></p>
+        <p id="status" role="status" class="m-0 text-center text-[15px] leading-[1.55] text-terracotta empty:hidden"></p>
+
+        {formType === 'resident' && <Questionnaire />}
       </div>
     </section>
 
@@ -142,9 +143,10 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
           location.assign(`${form.dataset.next}#${encodeURIComponent(name)}`);
           return;
         }
+        // Residents continue with the questions in place of the form.
         form.hidden = true;
-        status.dataset.ok = '';
-        status.textContent = form.dataset.success!;
+        document.querySelector<HTMLElement>('#intro')!.hidden = true;
+        document.dispatchEvent(new CustomEvent('csao:questions', { detail: result.token }));
         return;
       }
       status.textContent = result.error || FAILED;

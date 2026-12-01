@@ -1,6 +1,8 @@
 // Cloudflare Pages Function: /admin. Read-only list of signups.
 // HTTP Basic auth (user "admin", password in the ADMIN_PASSWORD secret).
 
+import { QUESTIONS } from '../../lib/questions.js';
+
 const MIN_PASSWORD = 12;
 const MAX_FAILURES = 10;
 const WINDOW_SECONDS = 15 * 60;
@@ -71,6 +73,16 @@ const table = (headings, rows) =>
 const mail = (v) => `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
 const tel = (v) => `<a href="tel:${esc(v.replace(/[^+0-9]/g, ''))}">${esc(v)}</a>`;
 
+/** A resident's answers, folded away until opened. */
+function answers(r) {
+  const given = QUESTIONS.filter((q) => r[q.key]);
+  if (!given.length && !r.declaration_accepted_at) return '—';
+  const rows = QUESTIONS.map((q) => [q.short, q.options[r[q.key]] ?? '—']);
+  rows.push(['Nyilatkozat', r.declaration_accepted_at ? `Elfogadva: ${when(r.declaration_accepted_at)} (${r.declaration_version}. változat)` : '—']);
+  return `<details><summary>${r.declaration_accepted_at ? 'Teljes' : 'Részleges'}</summary>
+<dl>${rows.map(([term, value]) => `<dt>${esc(term)}</dt><dd>${esc(value)}</dd>`).join('')}</dl></details>`;
+}
+
 function page(organisations, residents) {
   return `<!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -85,6 +97,10 @@ table{width:100%;border-collapse:collapse;text-align:left}
 th,td{padding:12px 16px;border-bottom:1px solid rgba(80,86,94,.2);vertical-align:top}
 th{font-size:13px;white-space:nowrap}
 a{color:inherit}
+summary{cursor:pointer;white-space:nowrap;text-decoration:underline}
+dl{margin:10px 0 0;min-width:220px}
+dt{font-size:12px;opacity:.75}
+dd{margin:0 0 8px}
 </style></head><body><main>
 <h1>Regisztrációk</h1>
 <h2>Szervezetek (${organisations.length})</h2>
@@ -94,8 +110,8 @@ ${table(
 )}
 <h2>Jelentkező nők (${residents.length})</h2>
 ${table(
-  ['Időpont', 'Név', 'Szervezet', 'Telefon', 'E-mail'],
-  residents.map((r) => [esc(when(r.created_at)), esc(r.name), esc(r.organisation_name ?? '—'), tel(r.phone), mail(r.email)]),
+  ['Időpont', 'Név', 'Szervezet', 'Telefon', 'E-mail', 'Válaszok'],
+  residents.map((r) => [esc(when(r.created_at)), esc(r.name), esc(r.organisation_name ?? '—'), tel(r.phone), mail(r.email), answers(r)]),
 )}
 </main></body></html>`;
 }
