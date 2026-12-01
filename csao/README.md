@@ -22,4 +22,4 @@ domain `csao.lilimesemuhelye.hu`.
 ## Not done yet
 
 - The signup forms do not send or store anything.
-- Home page title, videos and the terms (Feltételek) are placeholders.
+- Videos and the terms (Feltételek) are placeholders.
