@@ -1,0 +1,45 @@
+---
+// 9:16 video whose only control is play/pause. Without `src` it renders a placeholder.
+interface Props {
+  src?: string;
+  poster?: string;
+}
+const { src, poster } = Astro.props;
+---
+
+<div class="portrait-video group relative aspect-[9/16] w-full overflow-hidden rounded-[24px] bg-slate shadow-[0_20px_45px_-15px_rgba(80,86,94,0.45)]">
+  {
+    src ? (
+      <video class="h-full w-full object-cover" src={src} poster={poster} playsinline preload="metadata" />
+    ) : (
+      <p class="m-0 flex h-full items-end justify-center pb-[32px] text-[15px] text-cream">Videó helye</p>
+    )
+  }
+  {/* The whole frame is the button; the round icon fades while playing. */}
+  <button
+    type="button"
+    aria-label="Lejátszás"
+    disabled={!src}
+    class="absolute inset-0 flex cursor-pointer items-center justify-center border-0 bg-transparent p-0 transition-opacity duration-150 disabled:cursor-default group-[.is-playing]:opacity-0 group-[.is-playing]:hover:opacity-100 group-[.is-playing]:focus-visible:opacity-100"
+  >
+    <span class="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-apricot text-ink">
+      <svg class="group-[.is-playing]:hidden" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+      <svg class="hidden group-[.is-playing]:block" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"></path></svg>
+    </span>
+  </button>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.portrait-video').forEach((box) => {
+    const video = box.querySelector('video');
+    const btn = box.querySelector('button')!;
+    if (!video) return;
+    const sync = () => {
+      const playing = !video.paused && !video.ended;
+      box.classList.toggle('is-playing', playing);
+      btn.setAttribute('aria-label', playing ? 'Szünet' : 'Lejátszás');
+    };
+    btn.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
+    ['play', 'pause', 'ended'].forEach((e) => video.addEventListener(e, sync));
+  });
+</script>
