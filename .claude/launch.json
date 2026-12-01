@@ -26,6 +26,21 @@
         "4322"
       ],
       "port": 4322
+    },
+    {
+      "name": "csao-pages",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--yes",
+        "wrangler@4.170.0",
+        "--cwd",
+        "csao",
+        "pages",
+        "dev",
+        "--port",
+        "8788"
+      ],
+      "port": 8788
     }
   ]
 }

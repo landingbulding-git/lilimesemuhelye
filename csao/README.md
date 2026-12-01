@@ -19,9 +19,21 @@ repo with root directory `csao`. A push to `main` that touches `csao/` builds
 and deploys it. Wrangler and API calls read the token from `csao/.env`
 (ignored by git).
 
+## Signups
+
+`functions/api/register.js` checks Turnstile and writes to the D1 database
+`csao` (EU jurisdiction). Table changes go in `migrations/` and are applied
+with `wrangler d1 migrations apply csao --remote` **before** pushing.
+
+Local test with Cloudflare's test keys: put `TURNSTILE_SECRET` and
+`TURNSTILE_HOSTNAMES` in `.dev.vars`, build with
+`PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA`, then
+`wrangler pages dev`. `npm test` covers the endpoint.
+
 `src/styles/global.css` is a copy of the marketing site's tokens.
 
 ## Not done yet
 
-- The signup forms do not send or store anything.
+- Organisation approval and shelter invite links.
+- No page to view signups yet (use `wrangler d1 execute csao --remote`).
 - Videos and the terms (Feltételek) are placeholders.

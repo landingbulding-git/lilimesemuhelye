@@ -1,0 +1,18 @@
+// Cloudflare Pages configuration. TURNSTILE_SECRET is set as a Pages secret, not here.
+{
+  "$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
+  "name": "csao-lilimesemuhelye",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-11-01",
+  "vars": {
+    "TURNSTILE_HOSTNAMES": "csao.lilimesemuhelye.hu,csao-lilimesemuhelye.pages.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "csao",
+      "database_id": "0ee0a0a0-2908-4b21-850a-5d38c06f53c1",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

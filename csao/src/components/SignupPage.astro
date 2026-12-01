@@ -4,6 +4,8 @@ import AppLayout from '../layouts/AppLayout.astro';
 import PortraitVideo from './PortraitVideo.astro';
 
 interface Props {
+  formType: 'organisation' | 'resident';
+  successMessage: string;
   pageTitle: string;
   description: string;
   heading: string;
@@ -12,7 +14,9 @@ interface Props {
   videoSrc?: string;
 }
 
-const { pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.props;
+const { formType, successMessage, pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.props;
+// Public by design. Local testing overrides it with Cloudflare's test key.
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167PGDw8zI';
 ---
 
 <AppLayout title={pageTitle} description={description}>
@@ -36,7 +40,8 @@ const { pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.pr
         </div>
 
         {/* post, so personal data never ends up in the URL if the script fails. */}
-        <form id="signup" method="post" class="flex flex-col gap-[18px]">
+        <form id="signup" method="post" action="/api/register" data-success={successMessage} class="flex flex-col gap-[18px]">
+          <input type="hidden" name="form" value={formType} />
           {
             fields.map((f) => (
               <label class="flex flex-col gap-[6px] text-[14px] tracking-[0.16px]">
@@ -61,12 +66,17 @@ const { pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.pr
             <span>Elfogadom a feltételeket.</span>
           </label>
 
-          <button type="submit" class="btn-apricot w-full cursor-pointer px-[34px] py-[15px] text-[17px] font-semibold">
+          <div id="turnstile" data-sitekey={siteKey} data-action={formType}></div>
+
+          <button type="submit" class="btn-apricot w-full cursor-pointer disabled:cursor-wait disabled:opacity-60 px-[34px] py-[15px] text-[17px] font-semibold">
             Regisztráció
           </button>
 
-          <p id="status" role="status" class="m-0 text-center text-[14px] text-terracotta empty:hidden"></p>
+          <noscript><p class="m-0 text-center text-[14px] text-terracotta">A regisztrációhoz engedélyezni kell a JavaScriptet.</p></noscript>
         </form>
+
+        {/* Outside the form so it stays visible when the form is hidden on success. */}
+        <p id="status" role="status" class="m-0 text-center text-[15px] leading-[1.55] text-terracotta empty:hidden data-[ok]:text-[19px] data-[ok]:text-slate"></p>
       </div>
     </section>
 
@@ -77,11 +87,52 @@ const { pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.pr
   </main>
 </AppLayout>
 
+<script is:inline>
+  // Defined before the Turnstile script loads, which calls it when ready.
+  window.csaoTurnstile = () => {
+    const box = document.getElementById('turnstile');
+    window.csaoWidget = window.turnstile.render(box, {
+      sitekey: box.dataset.sitekey,
+      action: box.dataset.action,
+      language: 'hu',
+      size: 'flexible',
+      theme: 'light',
+    });
+  };
+</script>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=csaoTurnstile" async defer></script>
+
 <script>
-  // shortcut: nothing is sent or stored yet, replace with a real request once there is a backend.
-  document.querySelector('#signup')!.addEventListener('submit', (e) => {
+  const FAILED = 'A regisztráció most nem sikerült. Érdemes kicsit később újra próbálkozni.';
+  const form = document.querySelector<HTMLFormElement>('#signup')!;
+  const button = form.querySelector('button')!;
+  const status = document.querySelector<HTMLElement>('#status')!;
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    document.querySelector('#status')!.textContent =
-      'A regisztráció még nem elérhető, az adataidat nem küldtük el.';
+    status.textContent = '';
+    const body = new FormData(form);
+    if (!body.get('cf-turnstile-response')) {
+      status.textContent = 'A biztonsági ellenőrzés még nem fejeződött be. Egy pillanat múlva újra lehet próbálni.';
+      return;
+    }
+    button.disabled = true;
+    try {
+      const res = await fetch('/api/register', { method: 'POST', body, signal: AbortSignal.timeout(20_000) });
+      const result = await res.json();
+      if (res.ok && result.ok) {
+        form.hidden = true;
+        status.dataset.ok = '';
+        status.textContent = form.dataset.success!;
+        return;
+      }
+      status.textContent = result.error || FAILED;
+    } catch {
+      status.textContent = FAILED;
+    }
+    button.disabled = false;
+    // Tokens are single-use, so a retry needs a fresh one.
+    const w = window as any;
+    w.turnstile?.reset(w.csaoWidget);
   });
 </script>

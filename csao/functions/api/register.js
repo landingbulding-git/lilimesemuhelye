@@ -1,0 +1,99 @@
+// Cloudflare Pages Function: POST /api/register. Write-only, nothing here reads signups back.
+
+// Bump when the terms text is published or changes.
+const TERMS_VERSION = 'nincs-kozzeteve';
+
+const FORMS = {
+  organisation: {
+    table: 'organisations',
+    // form field -> [column, type]
+    fields: {
+      organisation: ['name', 'text'],
+      email: ['email', 'email'],
+      contactName: ['contact_name', 'text'],
+      contactPhone: ['contact_phone', 'tel'],
+    },
+  },
+  resident: {
+    table: 'residents',
+    fields: {
+      name: ['name', 'text'],
+      phone: ['phone', 'tel'],
+      email: ['email', 'email'],
+    },
+  },
+};
+
+const VALID = {
+  text: (v) => v.length > 0,
+  email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+  tel: (v) => /^\+?[0-9 ()/-]{7,20}$/.test(v),
+};
+
+const FAILED = 'A regisztráció most nem sikerült. Érdemes kicsit később újra próbálkozni.';
+const reply = (status, error) => Response.json(error ? { error } : { ok: true }, { status });
+
+async function isHuman(token, action, request, env) {
+  const hostnames = (env.TURNSTILE_HOSTNAMES ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+  if (!token || token.length > 2048 || !env.TURNSTILE_SECRET || !hostnames.length) return false;
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      signal: AbortSignal.timeout(10_000),
+      body: new URLSearchParams({
+        secret: env.TURNSTILE_SECRET,
+        response: token,
+        remoteip: request.headers.get('CF-Connecting-IP') ?? '',
+      }),
+    });
+    const result = await res.json();
+    return result.success === true && result.action === action && hostnames.includes(result.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export async function onRequestPost({ request, env }) {
+  if (Number(request.headers.get('Content-Length')) > 20_000) return reply(413, FAILED);
+  let data;
+  try {
+    data = await request.formData();
+  } catch {
+    return reply(400, FAILED);
+  }
+
+  const type = data.get('form');
+  if (!Object.hasOwn(FORMS, type)) return reply(400, FAILED);
+  const { table, fields } = FORMS[type];
+
+  if (data.get('terms') !== 'on') return reply(400, 'A feltételek elfogadása szükséges.');
+  const columns = [];
+  const values = [];
+  for (const [field, [column, kind]] of Object.entries(fields)) {
+    const raw = data.get(field);
+    let value = typeof raw === 'string' ? raw.trim() : '';
+    if (kind === 'email') value = value.toLowerCase();
+    if (value.length > 200 || !VALID[kind](value)) return reply(400, 'Valamelyik mező hiányzik vagy hibás.');
+    columns.push(column);
+    values.push(value);
+  }
+
+  if (!(await isHuman(data.get('cf-turnstile-response'), type, request, env))) {
+    return reply(403, 'A biztonsági ellenőrzés nem sikerült. Érdemes újra próbálni.');
+  }
+
+  columns.push('terms_version');
+  values.push(TERMS_VERSION);
+  try {
+    // A repeat answers like a first signup, so nobody can probe who is registered.
+    await env.DB.prepare(
+      `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')}) ON CONFLICT DO NOTHING`,
+    )
+      .bind(...values)
+      .run();
+  } catch (err) {
+    console.error('signup insert failed', table, err.message);
+    return reply(500, FAILED);
+  }
+  return reply(200);
+}
