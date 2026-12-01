@@ -84,8 +84,8 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
       </div>
     </section>
 
-    {/* Full-bleed: the video is cropped to cover the column; 9:16 when stacked on phones. */}
-    <aside class="relative aspect-[9/16] lg:sticky lg:top-0 lg:aspect-auto lg:h-svh" aria-label="Bemutatkozó videó">
+    {/* Cropped to cover: a full column on desktop, a 16:9 preview on top on smaller screens. */}
+    <aside class="relative order-first aspect-video lg:sticky lg:top-0 lg:order-none lg:aspect-auto lg:h-svh" aria-label="Bemutatkozó videó">
       <PortraitVideo src={videoSrc} />
     </aside>
   </main>
