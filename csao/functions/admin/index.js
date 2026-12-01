@@ -1,18 +1,15 @@
-// Cloudflare Pages Function: /admin. Lists signups and approves organisations.
+// Cloudflare Pages Function: /admin. Read-only list of signups.
 // HTTP Basic auth (user "admin", password in the ADMIN_PASSWORD secret).
 
 const MIN_PASSWORD = 12;
 const MAX_FAILURES = 10;
 const WINDOW_SECONDS = 15 * 60;
 
-const STATUS = { pending: 'Jóváhagyásra vár', approved: 'Jóváhagyva', rejected: 'Elutasítva' };
-
 const HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'no-store',
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-  // Not "no-referrer": that would blank the Origin header the POST check relies on.
-  'Referrer-Policy': 'same-origin',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+  'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
 };
@@ -74,9 +71,6 @@ const table = (headings, rows) =>
 const mail = (v) => `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
 const tel = (v) => `<a href="tel:${esc(v.replace(/[^+0-9]/g, ''))}">${esc(v)}</a>`;
 
-const button = (id, status, label) =>
-  `<form method="post"><input type="hidden" name="id" value="${id}"><button name="status" value="${status}" class="${status}">${label}</button></form>`;
-
 function page(organisations, residents) {
   return `<!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -91,24 +85,17 @@ table{width:100%;border-collapse:collapse;text-align:left}
 th,td{padding:12px 16px;border-bottom:1px solid rgba(80,86,94,.2);vertical-align:top}
 th{font-size:13px;white-space:nowrap}
 a{color:inherit}
-.actions{display:flex;gap:8px}
-form{margin:0}
-button{border:2px solid #d8ab7b;border-radius:300px;padding:6px 14px;background:#d8ab7b;color:#000;font:inherit;cursor:pointer}
-button.rejected{background:transparent;border-color:#50565e;color:#50565e}
 </style></head><body><main>
 <h1>Regisztrációk</h1>
 <h2>Szervezetek (${organisations.length})</h2>
 ${table(
-  ['Időpont', 'Szervezet', 'Kapcsolattartó', 'E-mail', 'Telefon', 'Állapot', 'Művelet'],
-  organisations.map((o) => [
-    esc(when(o.created_at)), esc(o.name), esc(o.contact_name), mail(o.email), tel(o.contact_phone), STATUS[o.status],
-    `<div class="actions">${o.status === 'approved' ? '' : button(o.id, 'approved', 'Jóváhagyás')}${o.status === 'rejected' ? '' : button(o.id, 'rejected', 'Elutasítás')}</div>`,
-  ]),
+  ['Időpont', 'Szervezet', 'Kapcsolattartó', 'E-mail', 'Telefon'],
+  organisations.map((o) => [esc(when(o.created_at)), esc(o.name), esc(o.contact_name), mail(o.email), tel(o.contact_phone)]),
 )}
 <h2>Jelentkező nők (${residents.length})</h2>
 ${table(
-  ['Időpont', 'Név', 'Telefon', 'E-mail'],
-  residents.map((r) => [esc(when(r.created_at)), esc(r.name), tel(r.phone), mail(r.email)]),
+  ['Időpont', 'Név', 'Szervezet', 'Telefon', 'E-mail'],
+  residents.map((r) => [esc(when(r.created_at)), esc(r.name), esc(r.organisation_name ?? '—'), tel(r.phone), mail(r.email)]),
 )}
 </main></body></html>`;
 }
@@ -120,18 +107,4 @@ export async function onRequestGet({ request, env }) {
     ['organisations', 'residents'].map(async (t) => (await env.DB.prepare(`SELECT * FROM ${t} ORDER BY id DESC`).all()).results),
   );
   return new Response(page(organisations, residents), { headers: HEADERS });
-}
-
-export async function onRequestPost({ request, env }) {
-  const denied = await guard(request, env);
-  if (denied) return denied;
-  // The browser resends the password on cross-site posts too, so require our own origin.
-  if (request.headers.get('Origin') !== new URL(request.url).origin) return plain(403, 'Tiltott kérés.');
-  const data = await request.formData().catch(() => null);
-  const id = Number(data?.get('id'));
-  const status = data?.get('status');
-  if (!Number.isInteger(id) || !Object.hasOwn(STATUS, status)) return plain(400, 'Hibás kérés.');
-  await env.DB.prepare('UPDATE organisations SET status = ? WHERE id = ?').bind(status, id).run();
-  // Redirect so that reloading the page does not repeat the action.
-  return new Response(null, { status: 303, headers: { Location: new URL(request.url).pathname } });
 }

@@ -7,6 +7,10 @@ No tracking scripts here, on purpose.
 |---|---|
 | `/` | women living in the shelters |
 | `/szervezetregisztracio` | organisations |
+| `/szervezetregisztracio/meghivo#<name>` | invite link to share, shown after an organisation signs up |
+
+Mothers opening `/#<name>` get that shelter name saved with their signup. It is
+unverified, since anyone can edit a link.
 
 ```bash
 npm install
@@ -32,7 +36,7 @@ Local test with Cloudflare's test keys: put `TURNSTILE_SECRET` and
 
 ## Admin
 
-`/admin` lists signups and approves organisations. User `admin`; the password
+`/admin` lists signups (read-only). User `admin`; the password
 is the `ADMIN_PASSWORD` Pages secret (12+ characters, otherwise the page stays
 closed). Set or change it, then redeploy:
 
@@ -46,6 +50,5 @@ Ten wrong passwords lock that IP address for 15 minutes.
 
 ## Not done yet
 
-- Shelter invite links.
 - Email notification of new signups.
 - Videos and the terms (Feltételek) are placeholders.

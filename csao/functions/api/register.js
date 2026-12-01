@@ -20,12 +20,14 @@ const FORMS = {
       name: ['name', 'text'],
       phone: ['phone', 'tel'],
       email: ['email', 'email'],
+      shelter: ['organisation_name', 'optional'], // from the invite link
     },
   },
 };
 
 const VALID = {
   text: (v) => v.length > 0,
+  optional: () => true,
   email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
   tel: (v) => /^\+?[0-9 ()/-]{7,20}$/.test(v),
 };
@@ -75,7 +77,7 @@ export async function onRequestPost({ request, env }) {
     if (kind === 'email') value = value.toLowerCase();
     if (value.length > 200 || !VALID[kind](value)) return reply(400, 'Valamelyik mező hiányzik vagy hibás.');
     columns.push(column);
-    values.push(value);
+    values.push(value || null);
   }
 
   if (!(await isHuman(data.get('cf-turnstile-response'), type, request, env))) {
@@ -84,10 +86,15 @@ export async function onRequestPost({ request, env }) {
 
   columns.push('terms_version');
   values.push(TERMS_VERSION);
+  // A repeat may only fill in a missing shelter (signed up first without the link).
+  const onRepeat =
+    type === 'resident'
+      ? 'ON CONFLICT (email, name, phone) DO UPDATE SET organisation_name = COALESCE(organisation_name, excluded.organisation_name)'
+      : 'ON CONFLICT DO NOTHING';
   try {
     // A repeat answers like a first signup, so nobody can probe who is registered.
     await env.DB.prepare(
-      `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')}) ON CONFLICT DO NOTHING`,
+      `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')}) ${onRepeat}`,
     )
       .bind(...values)
       .run();

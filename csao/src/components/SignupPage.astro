@@ -5,7 +5,9 @@ import PortraitVideo from './PortraitVideo.astro';
 
 interface Props {
   formType: 'organisation' | 'resident';
-  successMessage: string;
+  successMessage?: string;
+  /** Page to open on success, with the organisation name in its fragment. */
+  nextPage?: string;
   pageTitle: string;
   description: string;
   heading: string;
@@ -14,7 +16,7 @@ interface Props {
   videoSrc?: string;
 }
 
-const { formType, successMessage, pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.props;
+const { formType, successMessage, nextPage, pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.props;
 // Public by design. Local testing overrides it with Cloudflare's test key.
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167PGDw8zI';
 ---
@@ -40,8 +42,9 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
         </div>
 
         {/* post, so personal data never ends up in the URL if the script fails. */}
-        <form id="signup" method="post" action="/api/register" data-success={successMessage} class="flex flex-col gap-[18px]">
+        <form id="signup" method="post" action="/api/register" data-success={successMessage} data-next={nextPage} class="flex flex-col gap-[18px]">
           <input type="hidden" name="form" value={formType} />
+          {formType === 'resident' && <input type="hidden" name="shelter" />}
           {
             fields.map((f) => (
               <label class="flex flex-col gap-[6px] text-[14px] tracking-[0.16px]">
@@ -108,6 +111,19 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
   const button = form.querySelector('button')!;
   const status = document.querySelector<HTMLElement>('#status')!;
 
+  // Invite links look like https://csao.lilimesemuhelye.hu#<shelter name>.
+  const shelter = form.querySelector<HTMLInputElement>('input[name="shelter"]');
+  const readShelter = () => {
+    if (!shelter) return;
+    try {
+      shelter.value = decodeURIComponent(location.hash.slice(1)).trim().slice(0, 200);
+    } catch {
+      shelter.value = ''; // a mangled link must not block the signup
+    }
+  };
+  readShelter();
+  window.addEventListener('hashchange', readShelter);
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     status.textContent = '';
@@ -121,6 +137,11 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
       const res = await fetch('/api/register', { method: 'POST', body, signal: AbortSignal.timeout(20_000) });
       const result = await res.json();
       if (res.ok && result.ok) {
+        if (form.dataset.next) {
+          const name = String(body.get('organisation')).trim();
+          location.assign(`${form.dataset.next}#${encodeURIComponent(name)}`);
+          return;
+        }
         form.hidden = true;
         status.dataset.ok = '';
         status.textContent = form.dataset.success!;

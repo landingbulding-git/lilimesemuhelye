@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestPost } from '../functions/api/register.js';
 
@@ -23,7 +23,7 @@ const post = (over = {}, e = env) =>
 
 test('stores a valid signup, trimmed, with the email lowercased', async () => {
   assert.equal((await post()).status, 200);
-  assert.match(inserts[0].sql, /INSERT INTO residents \(name, phone, email, terms_version\)/);
+  assert.match(inserts[0].sql, /INSERT INTO residents \(name, phone, email, organisation_name, terms_version\)/);
   assert.deepEqual(inserts[0].values.slice(0, 3), ['Teszt Anna', '+36 20 123 4567', 'a@example.com']);
 });
 
@@ -51,12 +51,21 @@ test('reports a database failure instead of claiming success', async () => {
 
 test('both forms write to the real schema, and only an exact repeat is ignored', async () => {
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(new URL('../migrations/0001_signups.sql', import.meta.url), 'utf8'));
+  const dir = new URL('../migrations/', import.meta.url);
+  for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), 'utf8'));
   const real = { ...env, DB: { prepare: (sql) => ({ bind: (...v) => ({ run: async () => db.prepare(sql).run(...v) }) }) } };
   const count = (t) => db.prepare(`SELECT count(*) AS n FROM ${t}`).get().n;
 
   for (const over of [{}, {}, { name: 'Másik Név' }]) assert.equal((await post(over, real)).status, 200);
   assert.equal(count('residents'), 2);
+
+  // The shelter fills in once and a later link cannot overwrite it.
+  const shelter = () => db.prepare("SELECT organisation_name AS o FROM residents WHERE name = 'Teszt Anna'").get().o;
+  assert.equal(shelter(), null);
+  for (const name of [' Árvíz Otthon ', 'Másik Otthon', '']) assert.equal((await post({ shelter: name }, real)).status, 200);
+  assert.equal(shelter(), 'Árvíz Otthon');
+  assert.equal(count('residents'), 2);
+  assert.equal((await post({ shelter: 'x'.repeat(201) }, real)).status, 400);
 
   verdict = { ...verdict, action: 'organisation' };
   const org = { form: 'organisation', organisation: 'Teszt Otthon', contactName: 'Teszt Elek', contactPhone: '+36201234567' };
