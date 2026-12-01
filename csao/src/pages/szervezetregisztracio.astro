@@ -63,14 +63,9 @@ const fields = [
       </div>
     </section>
 
-    <aside class="flex items-center justify-center bg-sage px-[max(32px,4vw)] py-[clamp(48px,6vw,80px)]" aria-label="Bemutatkozó videó">
-      {/* Width is also capped by viewport height so the whole 9:16 frame fits on screen. */}
-      <div class="relative w-[min(100%,380px,calc((100svh-128px)*9/16))] min-w-[220px] lg:sticky lg:top-[64px]">
-        <div class="absolute inset-0 translate-x-[14px] translate-y-[16px] rotate-[1.6deg] rounded-[24px] bg-apricot" aria-hidden="true"></div>
-        <div class="relative">
-          <PortraitVideo src={VIDEO_SRC || undefined} />
-        </div>
-      </div>
+    {/* Full-bleed: the video is cropped to cover the column; 9:16 when stacked on phones. */}
+    <aside class="relative aspect-[9/16] lg:sticky lg:top-0 lg:aspect-auto lg:h-svh" aria-label="Bemutatkozó videó">
+      <PortraitVideo src={VIDEO_SRC || undefined} />
     </aside>
   </main>
 </AppLayout>

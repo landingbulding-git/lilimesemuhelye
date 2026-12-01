@@ -1,5 +1,5 @@
 ---
-// 9:16 video whose only control is play/pause. Without `src` it renders a placeholder.
+// Fills its parent (cropping to cover). Its only control is play/pause. Without `src` it renders a placeholder.
 interface Props {
   src?: string;
   poster?: string;
@@ -7,7 +7,7 @@ interface Props {
 const { src, poster } = Astro.props;
 ---
 
-<div class="portrait-video group relative aspect-[9/16] w-full overflow-hidden rounded-[24px] bg-slate shadow-[0_20px_45px_-15px_rgba(80,86,94,0.45)]">
+<div class="portrait-video group absolute inset-0 overflow-hidden bg-slate">
   {
     src ? (
       <video class="h-full w-full object-cover" src={src} poster={poster} playsinline preload="metadata" />
