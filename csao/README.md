@@ -36,7 +36,8 @@ Local test with Cloudflare's test keys: put `TURNSTILE_SECRET` and
 
 ## Admin
 
-`/admin` lists signups (read-only). User `admin`; the password
+`/admin` lists signups (read-only), one table per view (`?view=nok`,
+`?view=szervezetek`). User `admin`; the password
 is the `ADMIN_PASSWORD` Pages secret (12+ characters, otherwise the page stays
 closed). Set or change it, then redeploy:
 

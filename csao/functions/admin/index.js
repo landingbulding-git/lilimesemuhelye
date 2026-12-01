@@ -62,65 +62,135 @@ const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // The database stores UTC.
 const when = (utc) =>
-  new Date(`${utc.replace(' ', 'T')}Z`).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', dateStyle: 'short', timeStyle: 'short' });
+  new Date(`${utc.replace(' ', 'T')}Z`).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', dateStyle: 'medium', timeStyle: 'short' });
 
-const table = (headings, rows) =>
-  rows.length
-    ? `<div class="scroll"><table><thead><tr>${headings.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
-<tbody>${rows.map((cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
-    : '<p>Még nincs regisztráció.</p>';
-
+const EMPTY = '<span class="empty">—</span>';
+const tag = (color, text) => `<span class="tag ${color}">${esc(text)}</span>`;
 const mail = (v) => `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
 const tel = (v) => `<a href="tel:${esc(v.replace(/[^+0-9]/g, ''))}">${esc(v)}</a>`;
 
-/** A resident's answers, folded away until opened. */
-function answers(r) {
-  const given = QUESTIONS.filter((q) => r[q.key]);
-  if (!given.length && !r.declaration_accepted_at) return '—';
-  const rows = QUESTIONS.map((q) => [q.short, q.options[r[q.key]] ?? '—']);
-  rows.push(['Nyilatkozat', r.declaration_accepted_at ? `Elfogadva: ${when(r.declaration_accepted_at)} (${r.declaration_version}. változat)` : '—']);
-  return `<details><summary>${r.declaration_accepted_at ? 'Teljes' : 'Részleges'}</summary>
-<dl>${rows.map(([term, value]) => `<dt>${esc(term)}</dt><dd>${esc(value)}</dd>`).join('')}</dl></details>`;
+// Tag colour per answer, and shorter wording where the full option is too long for a cell.
+const ANSWER_TAGS = {
+  smartphone: { yes: ['green', 'Van'], no: ['red', 'Nincs'] },
+  days: { weekday: ['blue'], weekend: ['purple'], any: ['green'] },
+  times: { morning: ['yellow'], afternoon: ['orange'], any: ['green'] },
+  stay: { days: ['red'], weeks: ['yellow'], months: ['green'] },
+};
+
+function answer(question, value) {
+  if (!value) return EMPTY;
+  const [color, label] = ANSWER_TAGS[question.key]?.[value] ?? ['gray'];
+  return tag(color, label ?? question.options[value] ?? value);
 }
 
-function page(organisations, residents) {
+function state(r) {
+  if (r.declaration_accepted_at) return tag('green', 'Teljes');
+  return QUESTIONS.some((q) => r[q.key]) ? tag('yellow', 'Részleges') : tag('gray', 'Nincs válasz');
+}
+
+// Each view is a list of columns: [icon, heading, cell].
+const VIEWS = {
+  nok: {
+    icon: '👩',
+    title: 'Jelentkező nők',
+    columns: [
+      ['Aa', 'Név', (r) => esc(r.name)],
+      ['◉', 'Kitöltés', state],
+      ['🏠', 'Szervezet', (r) => (r.organisation_name ? tag('brown', r.organisation_name) : EMPTY)],
+      ['☎', 'Telefon', (r) => tel(r.phone)],
+      ['@', 'E-mail', (r) => mail(r.email)],
+      ...QUESTIONS.map((q) => ['▾', q.short, (r) => answer(q, r[q.key])]),
+      ['☑', 'Nyilatkozat', (r) =>
+        r.declaration_accepted_at ? `<span title="${esc(r.declaration_version)}. változat">✓ ${esc(when(r.declaration_accepted_at))}</span>` : EMPTY],
+      ['🕒', 'Jelentkezett', (r) => esc(when(r.created_at))],
+    ],
+  },
+  szervezetek: {
+    icon: '🏠',
+    title: 'Szervezetek',
+    columns: [
+      ['Aa', 'Szervezet', (o) => esc(o.name)],
+      ['👤', 'Kapcsolattartó', (o) => esc(o.contact_name)],
+      ['☎', 'Telefon', (o) => tel(o.contact_phone)],
+      ['@', 'E-mail', (o) => mail(o.email)],
+      ['🕒', 'Regisztrált', (o) => esc(when(o.created_at))],
+    ],
+  },
+};
+
+function table(columns, rows) {
+  const head = columns.map(([icon, heading]) => `<th scope="col"><span class="icon" aria-hidden="true">${icon}</span>${esc(heading)}</th>`).join('');
+  const body = rows.length
+    ? rows.map((row) => `<tr>${columns.map(([, , cell]) => `<td>${cell(row)}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${columns.length}" class="empty">Még nincs regisztráció.</td></tr>`;
+  return `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
+<p class="count">Összesen: <strong>${rows.length}</strong></p>`;
+}
+
+const STYLE = `
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#37352f;font:14px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+nav{background:#f7f6f3;border-right:1px solid #ebeae7;padding:14px 8px}
+.brand{margin:0 8px 14px;font-weight:600}
+nav a{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;color:#5f5e5b;text-decoration:none}
+nav a:hover{background:#efeeeb}
+nav a[aria-current]{background:#e9e8e4;color:#37352f;font-weight:600}
+nav a span:last-child{margin-left:auto;font-weight:400;font-size:12px;color:#91918e}
+main{padding:48px clamp(16px,4vw,56px)}
+.page-icon{font-size:52px;line-height:1}
+h1{margin:10px 0 20px;font-size:32px;line-height:1.2;font-weight:700}
+.view{display:inline-block;padding:6px 2px;border-bottom:2px solid #37352f;font-weight:500}
+.scroll{overflow:auto;max-height:calc(100vh - 250px);border-top:1px solid #e9e9e7}
+table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;white-space:nowrap}
+th,td{height:36px;padding:6px 10px;border-bottom:1px solid #e9e9e7;border-right:1px solid #e9e9e7;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+th:last-child,td:last-child{border-right:0}
+th{position:sticky;top:0;z-index:1;background:#fff;color:#787774;font-weight:400}
+th:first-child,td:first-child{position:sticky;left:0;background:#fff}
+td:first-child{font-weight:500}
+th:first-child{z-index:2}
+tbody tr:hover td{background:#f7f7f5}
+.icon{display:inline-block;min-width:20px;margin-right:4px;font-size:12px}
+td a{color:inherit;text-decoration:underline;text-decoration-color:#c7c6c3;text-underline-offset:3px}
+.tag{display:inline-block;padding:0 7px;border-radius:4px;line-height:20px}
+.gray{background:#e3e2e0}.brown{background:#eee0da}.orange{background:#fadec9}.yellow{background:#fdecc8}
+.green{background:#dbeddb}.blue{background:#d3e5ef}.purple{background:#e8deee}.red{background:#ffe2dd}
+.empty{color:#a5a29a}
+.count{margin:8px 10px;color:#91918e;font-size:12px}
+@media (max-width:720px){
+.app{display:block}
+nav{display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid #ebeae7;padding:8px}
+.brand{display:none}
+nav a{white-space:nowrap}
+main{padding:24px 12px}
+th:first-child,td:first-child{max-width:150px}
+}`;
+
+function page(view, rows) {
+  const { icon, title, columns } = VIEWS[view];
+  const links = Object.entries(VIEWS)
+    .map(([key, v]) => `<a href="?view=${key}"${key === view ? ' aria-current="page"' : ''}><span aria-hidden="true">${v.icon}</span>${v.title}<span>${rows[key].length}</span></a>`)
+    .join('');
   return `<!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Regisztrációk — Lili Meseműhelye</title>
-<style>
-body{margin:0;padding:32px 16px;background:#ecead9;color:#50565e;font:15px/1.5 -apple-system,'Segoe UI',Arial,sans-serif}
-main{max-width:1200px;margin:0 auto}
-h1,h2{font-family:Georgia,serif;font-weight:400;margin:0 0 16px}
-h2{margin-top:40px}
-.scroll{overflow-x:auto;background:#fff;border-radius:16px}
-table{width:100%;border-collapse:collapse;text-align:left}
-th,td{padding:12px 16px;border-bottom:1px solid rgba(80,86,94,.2);vertical-align:top}
-th{font-size:13px;white-space:nowrap}
-a{color:inherit}
-summary{cursor:pointer;white-space:nowrap;text-decoration:underline}
-dl{margin:10px 0 0;min-width:220px}
-dt{font-size:12px;opacity:.75}
-dd{margin:0 0 8px}
-</style></head><body><main>
-<h1>Regisztrációk</h1>
-<h2>Szervezetek (${organisations.length})</h2>
-${table(
-  ['Időpont', 'Szervezet', 'Kapcsolattartó', 'E-mail', 'Telefon'],
-  organisations.map((o) => [esc(when(o.created_at)), esc(o.name), esc(o.contact_name), mail(o.email), tel(o.contact_phone)]),
-)}
-<h2>Jelentkező nők (${residents.length})</h2>
-${table(
-  ['Időpont', 'Név', 'Szervezet', 'Telefon', 'E-mail', 'Válaszok'],
-  residents.map((r) => [esc(when(r.created_at)), esc(r.name), esc(r.organisation_name ?? '—'), tel(r.phone), mail(r.email), answers(r)]),
-)}
-</main></body></html>`;
+<title>${title} — Lili Meseműhelye</title>
+<style>${STYLE}</style></head><body><div class="app">
+<nav aria-label="Nézetek"><p class="brand">Lili Meseműhelye</p>${links}</nav>
+<main>
+<div class="page-icon" aria-hidden="true">${icon}</div>
+<h1>${title}</h1>
+<span class="view">▦ Táblázat</span>
+${table(columns, rows[view])}
+</main></div></body></html>`;
 }
 
 export async function onRequestGet({ request, env }) {
   const denied = await guard(request, env);
   if (denied) return denied;
-  const [organisations, residents] = await Promise.all(
-    ['organisations', 'residents'].map(async (t) => (await env.DB.prepare(`SELECT * FROM ${t} ORDER BY id DESC`).all()).results),
+  const [residents, organisations] = await Promise.all(
+    ['residents', 'organisations'].map(async (t) => (await env.DB.prepare(`SELECT * FROM ${t} ORDER BY id DESC`).all()).results),
   );
-  return new Response(page(organisations, residents), { headers: HEADERS });
+  const requested = new URL(request.url).searchParams.get('view');
+  const view = Object.hasOwn(VIEWS, requested) ? requested : 'nok';
+  return new Response(page(view, { nok: residents, szervezetek: organisations }), { headers: HEADERS });
 }

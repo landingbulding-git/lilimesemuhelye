@@ -91,7 +91,7 @@ test('admin shows the answers in words and never the key', async () => {
   await send(token, 'smartphone', 'yes');
   const headers = { Authorization: `Basic ${Buffer.from(`admin:${env.ADMIN_PASSWORD}`).toString('base64')}` };
   const html = await (await admin({ env, request: new Request('https://x.example/admin', { headers }) })).text();
-  assert.match(html, /<details><summary>Részleges<\/summary>/);
-  assert.match(html, /Igen, van\./);
+  assert.match(html, /<span class="tag yellow">Részleges<\/span>/);
+  assert.match(html, /<span class="tag green">Van<\/span>/);
   assert.ok(!html.includes(row().answers_token_hash));
 });

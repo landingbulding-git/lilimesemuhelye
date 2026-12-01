@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 const auth = (password, user = 'admin') => `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`;
-const get = (headers) => admin.onRequestGet({ env, request: new Request('https://x.example/admin', { headers }) });
+const get = (headers, view = '') => admin.onRequestGet({ env, request: new Request(`https://x.example/admin${view}`, { headers }) });
 test('shows nothing without the right password', async () => {
   for (const headers of [{}, { Authorization: auth('rossz') }, { Authorization: auth(PASSWORD, 'más') }, { Authorization: 'Basic %%%' }]) {
     const res = await get(headers);
@@ -46,7 +46,7 @@ test('stays closed when the password is missing or short', async () => {
 });
 
 test('lists signups escaped, in Hungarian time, uncached', async () => {
-  const res = await get({ Authorization: auth(PASSWORD) });
+  const res = await get({ Authorization: auth(PASSWORD) }, '?view=szervezetek');
   const html = await res.text();
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
@@ -69,4 +69,12 @@ test('shows which shelter a woman came from, and offers no way to change data', 
   assert.match(html, /Teszt &#60;Otthon&#62;/);
   assert.doesNotMatch(html, /<button|<form/);
   assert.equal(admin.onRequestPost, undefined);
+});
+
+test('opens on the women, and an unknown view falls back to them', async () => {
+  for (const view of ['', '?view=toString', '?view=nok']) {
+    const res = await get({ Authorization: auth(PASSWORD) }, view);
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /<h1>Jelentkező nők<\/h1>/);
+  }
 });
