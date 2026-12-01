@@ -1,0 +1,18 @@
+---
+import SignupPage from '../components/SignupPage.astro';
+
+// Set to the video URL once it exists; empty shows the placeholder.
+const VIDEO_SRC = '';
+---
+
+<SignupPage
+  pageTitle="Regisztráció — Lili Meseműhelye"
+  description="Regisztráció a mesefoglalkozásokra."
+  heading="Cím helye"
+  videoSrc={VIDEO_SRC || undefined}
+  fields={[
+    { name: 'name', label: 'Név', type: 'text', autocomplete: 'name' },
+    { name: 'phone', label: 'Telefonszám', type: 'tel', autocomplete: 'tel' },
+    { name: 'email', label: 'E-mail-cím', type: 'email', autocomplete: 'email' },
+  ]}
+/>
