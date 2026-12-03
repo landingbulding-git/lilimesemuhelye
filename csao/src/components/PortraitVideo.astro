@@ -16,12 +16,12 @@ const { src, poster } = Astro.props;
       <p class="m-0 flex h-full items-end justify-center pb-[16px] text-[15px] text-cream lg:pb-[32px]">Videó helye</p>
     )
   }
-  {/* The whole frame is the button; the round icon fades while playing. Cornered on small screens, off the face. */}
+  {/* The whole frame is the button; the round icon fades while playing. */}
   <button
     type="button"
     aria-label="Lejátszás"
     disabled={!src}
-    class="absolute inset-0 flex cursor-pointer items-end justify-end border-0 bg-transparent p-[14px] lg:items-center lg:justify-center lg:p-0 transition-opacity duration-150 disabled:cursor-default group-[.is-playing]:opacity-0 group-[.is-playing]:hover:opacity-100 group-[.is-playing]:focus-visible:opacity-100"
+    class="absolute inset-0 flex cursor-pointer items-center justify-center border-0 bg-transparent p-0 transition-opacity duration-150 disabled:cursor-default group-[.is-playing]:opacity-0 group-[.is-playing]:hover:opacity-100 group-[.is-playing]:focus-visible:opacity-100"
   >
     <span class="flex h-[56px] w-[56px] items-center justify-center rounded-full bg-apricot text-ink lg:h-[72px] lg:w-[72px]">
       <svg class="group-[.is-playing]:hidden" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
