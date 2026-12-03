@@ -70,7 +70,8 @@ is only logged; the signup is kept. Local runs send nothing, because
 ## Videos
 
 `public/videos/` holds each H.264 mp4 and its `_poster.jpg` (Pages allows 25 MiB
-per file). The small-screen 16:9 preview is anchored on the upper part of the
+per file). `functions/videos/[file].js` adds the partial requests iPhones need.
+The small-screen 16:9 preview is anchored on the upper part of the
 frame, where the face is.
 
 `src/styles/global.css` is a copy of the marketing site's tokens.
