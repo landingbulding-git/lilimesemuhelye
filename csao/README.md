@@ -74,7 +74,9 @@ per file). `functions/videos/[file].js` adds the partial requests iPhones need.
 The small-screen 16:9 preview is anchored on the upper part of the
 frame, where the face is.
 
-`src/styles/global.css` is a copy of the marketing site's tokens.
+`src/styles/global.css` is a copy of the marketing site's tokens, and
+`src/components/Testimonials.astro` (below both signup forms) a copy of its
+testimonial section. Their media loads from the site's Vercel Blob store.
 
 ## Not done yet
 

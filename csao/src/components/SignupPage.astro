@@ -3,6 +3,7 @@
 import AppLayout from '../layouts/AppLayout.astro';
 import PortraitVideo from './PortraitVideo.astro';
 import Questionnaire from './Questionnaire.astro';
+import Testimonials from './Testimonials.astro';
 
 interface Props {
   formType: 'organisation' | 'resident';
@@ -109,6 +110,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
       <PortraitVideo src={videoSrc} poster={videoPoster} />
     </aside>
   </main>
+  <Testimonials />
 </AppLayout>
 
 <script is:inline>
@@ -170,6 +172,9 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
         const aside = document.querySelector<HTMLElement>('main > aside')!;
         aside.querySelector('video')?.pause();
         aside.hidden = true;
+        const reviews = document.querySelector<HTMLElement>('#velemenyek')!;
+        reviews.querySelectorAll('video').forEach((v) => v.pause());
+        reviews.hidden = true;
         document.querySelector('main')!.classList.remove('lg:grid-cols-[3fr_2fr]');
         window.scrollTo(0, 0);
         document.dispatchEvent(new CustomEvent('csao:questions', { detail: result.token }));
