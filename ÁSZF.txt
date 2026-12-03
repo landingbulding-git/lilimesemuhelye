@@ -1,6 +1,6 @@
 ﻿Általános Szerződési Feltételek (ÁSZF)
 Lili Meseműhelye
-Üdvözöllek a Lili Meseműhelyében! Kérlek, figyelmesen olvasd el az alábbi Általános Szerződési Feltételeket (továbbiakban: ÁSZF), mert a weboldalon történő időpontfoglalással és a fizetős csomagok megrendelésével ezeket a feltételeket elfogadod, és köztünk egy jogilag kötelező érvényű szerződés jön létre.
+Üdvözöllek a Lili Meseműhelyében! Kérlek, figyelmesen olvasd el az alábbi Általános Szerződési Feltételeket (továbbiakban: ÁSZF), mert a weboldalon történő időpontfoglalással és a fizetős csomagok megrendelésével ezeket a feltételeket elfogadod, és köztünk a vonatkozó feltételek szerinti jogviszony jön létre.
 Célom, hogy az ÁSZF ne egy érthetetlen jogi útvesztő legyen, hanem egy világos keretrendszer, amely mindkettőnk biztonságát szolgálja a közös munka során.
 1. Szolgáltató adatai (Impresszum)
 * Vállalkozó neve: Török Viktória Lili E.V. (továbbiakban: Szolgáltató)
@@ -48,9 +48,10 @@ A weboldalon található minden tartalom, a "Zseb-Menedék" mesetár anyagai, a 
 9. Panaszkezelés és Jogérvényesítés
 Panasz esetén a Szolgáltató a békés, megegyezésre törekvő megoldás híve. A panaszokat a lili@lilimesemuhelye.hu e-mail címen lehet bejelenteni, melyre a Szolgáltató 30 napon belül érdemben válaszol. Fogyasztói jogvita esetén a Felhasználó jogosult a lakóhelye szerint illetékes Békéltető Testülethez, vagy a Szolgáltató székhelye szerint illetékes Csongrád-Csanád Vármegyei Békéltető Testülethez fordulni, illetve igénybe veheti az Európai Unió online vitarendezési platformját (http://ec.europa.eu/odr). Bírósági jogérvényesítésre a hatályos magyar jogszabályok szerint van lehetőség.
 10. Anyaotthoni program (támogatott, díjmentes részvétel)
-1. A program jellege és díjmentessége: A Szolgáltató az anyaotthonokban élő nagykorú nők számára önismereti, relaxációs és alkotó mesefoglalkozásokat (a továbbiakban: Anyaotthoni program) biztosít. A részvétel a lakók és az intézmények számára teljesen díjmentes, semmilyen részvételi vagy egyéb díj nem terheli őket. A program kizárólag mesefoglalkozásnak minősül, nem terápia, nem egészségügyi szolgáltatás, nem krízisintervenció és nem szociális munka (lásd még a 2. pontot).
+1. A program jellege és díjmentessége: A Szolgáltató az anyaotthonokban élő nagykorú nők számára önismereti, relaxációs és alkotó mesefoglalkozásokat (a továbbiakban: Anyaotthoni program) biztosít. A részvétel a lakók és az intézmények számára teljesen díjmentes, semmilyen részvételi vagy egyéb díj nem terheli őket. A program kizárólag mesefoglalkozásnak minősül, nem terápia, nem egészségügyi szolgáltatás, nem krízisintervenció és nem szociális munka (lásd még a Felelősségkizáró és Egészségügyi Nyilatkozat vonatkozó rendelkezéseit).
 2. A jogviszonyok önállósága:
 * Az anyaotthonok és más segítő szervezetek kizárólag a regisztrációval és a programlink továbbításával kapcsolódnak be; a lakó a saját, önálló döntése alapján regisztrál és vesz részt.
+* A lakó díjmentes részvétele a regisztrációval és a Felelősségkizáró és Egészségügyi Nyilatkozat elfogadásával jön létre, kötelező fizetési vagy részvételi kötelezettség nélkül.
 * A bekapcsolódó szervezeteknek a lakók részvételével, a foglalkozások megszervezésével vagy lebonyolításával kapcsolatban nincs szervezési terhük vagy jogi felelősségük, és a foglalkozások tartalmára, menetére, valamint a résztvevők kiválasztására semmilyen ráhatásuk nincs.
 * Amennyiben a program finanszírozásához harmadik fél (támogató/szponzor) járul hozzá, a támogatónak semmilyen befolyása nincs a foglalkozások tartalmára, a résztvevők körére vagy a szakmai-módszertani keretekre, és nem fér hozzá a lakók személyes adataihoz.
 3. Regisztráció, csoportok és eszközök:
