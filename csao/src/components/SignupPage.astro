@@ -166,6 +166,12 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
         // Residents continue with the questions in place of the form.
         form.hidden = true;
         document.querySelector<HTMLElement>('#intro')!.hidden = true;
+        // The questions get the whole screen, centred, without the video.
+        const aside = document.querySelector<HTMLElement>('main > aside')!;
+        aside.querySelector('video')?.pause();
+        aside.hidden = true;
+        document.querySelector('main')!.classList.remove('lg:grid-cols-[3fr_2fr]');
+        window.scrollTo(0, 0);
         document.dispatchEvent(new CustomEvent('csao:questions', { detail: result.token }));
         return;
       }
