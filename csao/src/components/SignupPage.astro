@@ -14,9 +14,10 @@ interface Props {
   subtitle?: string;
   fields: { name: string; label: string; type: 'text' | 'email' | 'tel'; autocomplete: 'organization' | 'name' | 'email' | 'tel' }[];
   videoSrc?: string;
+  videoPoster?: string;
 }
 
-const { formType, nextPage, pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.props;
+const { formType, nextPage, pageTitle, description, heading, subtitle, fields, videoSrc, videoPoster } = Astro.props;
 const LEGAL = 'https://lilimesemuhelye.hu';
 const terms = { href: `${LEGAL}/aszf`, label: 'ÁSZF-et' };
 const privacy = { href: `${LEGAL}/adatvedelem`, label: 'Adatvédelmi Tájékoztatót' };
@@ -105,7 +106,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
 
     {/* Cropped to cover: a full column on desktop, a 16:9 preview on top on smaller screens. */}
     <aside class="relative order-first aspect-video lg:sticky lg:top-0 lg:order-none lg:aspect-auto lg:h-svh" aria-label="Bemutatkozó videó">
-      <PortraitVideo src={videoSrc} />
+      <PortraitVideo src={videoSrc} poster={videoPoster} />
     </aside>
   </main>
 </AppLayout>

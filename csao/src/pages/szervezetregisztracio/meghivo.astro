@@ -4,8 +4,8 @@
 import AppLayout from '../../layouts/AppLayout.astro';
 import PortraitVideo from '../../components/PortraitVideo.astro';
 
-// Set to the video URL once it exists; empty shows the placeholder.
-const VIDEO_SRC = '';
+const VIDEO_SRC = '/videos/organisation2.mp4';
+const VIDEO_POSTER = '/videos/organisation2_poster.jpg';
 
 const SITE = 'https://csao.lilimesemuhelye.hu';
 const ways = ['Messengeren', 'SMS-ben', 'E-mailben', 'Vagy akár személyesen is'];
@@ -60,7 +60,7 @@ const ways = ['Messengeren', 'SMS-ben', 'E-mailben', 'Vagy akár személyesen is
 
     {/* Same video column as the signup pages. */}
     <aside class="relative order-first aspect-video lg:sticky lg:top-0 lg:order-none lg:aspect-auto lg:h-svh" aria-label="Bemutatkozó videó">
-      <PortraitVideo src={VIDEO_SRC || undefined} />
+      <PortraitVideo src={VIDEO_SRC} poster={VIDEO_POSTER} />
     </aside>
   </main>
 </AppLayout>

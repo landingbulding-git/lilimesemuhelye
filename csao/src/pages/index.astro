@@ -1,8 +1,8 @@
 ---
 import SignupPage from '../components/SignupPage.astro';
 
-// Set to the video URL once it exists; empty shows the placeholder.
-const VIDEO_SRC = '';
+const VIDEO_SRC = '/videos/mothers.mp4';
+const VIDEO_POSTER = '/videos/mothers_poster.jpg';
 ---
 
 <SignupPage
@@ -11,7 +11,8 @@ const VIDEO_SRC = '';
   description="Regisztráció a mesefoglalkozásokra."
   heading="Itt most rólad szól a mese"
   subtitle="Nézd meg a videót, és regisztrálj nyugodtan, minden nyomás nélkül."
-  videoSrc={VIDEO_SRC || undefined}
+  videoSrc={VIDEO_SRC}
+  videoPoster={VIDEO_POSTER}
   fields={[
     { name: 'name', label: 'Név', type: 'text', autocomplete: 'name' },
     { name: 'phone', label: 'Telefonszám', type: 'tel', autocomplete: 'tel' },

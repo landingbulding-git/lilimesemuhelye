@@ -67,11 +67,16 @@ A new organisation gets the Sequenzy template `szervezet-meghivo` (slug
 is only logged; the signup is kept. Local runs send nothing, because
 `.dev.vars` has no key.
 
+## Videos
+
+`public/videos/` holds each H.264 mp4 and its `_poster.jpg` (Pages allows 25 MiB
+per file). The small-screen 16:9 preview is anchored on the upper part of the
+frame, where the face is.
+
 `src/styles/global.css` is a copy of the marketing site's tokens.
 
 ## Not done yet
 
 - Email notification of new signups.
 - No retry or admin marker for a failed invite email.
-- Videos are placeholders.
 - No deletion after the retention periods in the privacy policy.
