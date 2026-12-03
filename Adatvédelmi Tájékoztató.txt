@@ -41,6 +41,16 @@ A folyamat során vagy a végén (Videoask platformon) kérhetek tőled visszaje
 * Kezelt adatok: Arcmás, hang, név, az értékelés szövege.
 * Jogalap: Az Ön kifejezett hozzájárulása, amelyet a videó rögzítésekor külön ad meg.
 * Megőrzési idő: A hozzájárulás visszavonásáig. Ha később úgy döntesz, hogy nem szeretnéd tovább nyilvánosan látni a videódat, azonnal eltávolítom a felületeimről.
+G) Anyaotthoni és segítő szervezetek kapcsolattartói
+* Cél: A programban való részvételi szándék regisztrálása, a kapcsolattartás, a programlink továbbításának elősegítése és a foglalkozásokhoz szükséges alkotó/rajzeszközök (legfeljebb 5 fő/csoport keretében) intézményi címre történő eljuttatása.
+* Kezelt adatok: Szervezet neve, kapcsolattartó neve, e-mail-cím, telefonszám (valamint az eszközpostázáshoz szükséges szállítási adatok, amennyiben az intézmény címére történik a kézbesítés).
+* Jogalap: Az Adatkezelő jogos érdeke (GDPR 6. cikk (1) bek. f) pont) az együttműködés és a program lebonyolításának megszervezéséhez, illetve ahol releváns, a szervezettel fennálló kapcsolattartás/teljesítés (GDPR 6. cikk (1) bek. b) pont).
+* Megőrzési idő: Az együttműködés/program lezárását követő legfeljebb 1 évig, vagy a kapcsolattartói adatok törléséig/frissítéséig (kivéve, ha jogszabály vagy igényérvényesítés más megőrzési időt indokol).
+H) Anyaotthoni lakók regisztrációs, kérdőíves és nyilatkozati adatai
+* Cél: A regisztráció és a felhasználói profil/hozzáférés kezelése a saját felületen, az előzetes ismerkedő kapcsolatfelvétel, a foglalkozási időpontok és csoportok (max. 5 fő) szervezése (figyelembe véve a csatlakozási eszköz meglétét/hiányát, az elérhető napokat és napszakokat, valamint a tervezett ott-tartózkodási időtartamot), a szükséges eszközök mennyiségének tervezése, valamint az egészségügyi/krízis kizáró feltételek és a nyilatkozat elfogadásának rögzítése.
+* Kezelt adatok: Név, telefonszám, e-mail-cím, a kérdőívben megadott válaszok (okostelefon megléte vagy hiánya, elérhető napok: hétköznap/hétvége/bármelyik, elérhető napszakok: délelőtt/délután/bármelyik, tervezett otthoni tartózkodás időtartama: napok/hetek/hónapok), a nyilatkozat elfogadásának ténye és időpontja, valamint a profilhoz/részvételhez kapcsolódó technikai adatok.
+* Jogalap: Az érintett kifejezett, önkéntes hozzájárulása (GDPR 9. cikk (2) bek. a) pont, amennyiben a regisztráció/kérdőív/nyilatkozat érzékeny vagy sérülékeny helyzettel összefüggő információt hordoz), valamint a díjmentes program/szolgáltatás igénybevételéhez kapcsolódó jogalap (GDPR 6. cikk (1) bek. b) pont, illetve ahol szükséges, 6. cikk (1) bek. a) pont).
+* Megőrzési idő: Az adatkezelés a regisztrációval létrehozott profil fennállása alatt történik, azonban az adattakarékosság és célhoz kötöttség elve alapján az érintett bármikor kérheti a profilja és adatai törlését, továbbá ha a részvétel lezárul vagy a profil tartósan inaktívvá válik (a program lezárását vagy az utolsó aktivitást követő 12 hónap elteltével), az adatok törlésre kerülnek, kivéve ha jogszabályi kötelezettség vagy jogi igény érvényesítése/védelme hosszabb megőrzést tesz szükségessé. A lakók adatait az anyaotthonnak és a program támogatóinak/szponzorainak a Szolgáltató nem adja át.
 3. Sütik (Cookies) és Webes analitika
 A weboldalam a tökéletes működés és a látogatói élmény javítása érdekében sütiket (kisméretű adatfájlokat) használ.
 * Alapműködéshez szükséges sütik: Ezek nélkül az oldal (pl. az időpontfoglaló) nem tud működni. Ezekhez nem kell külön hozzájárulás.
@@ -48,6 +58,7 @@ A weboldalam a tökéletes működés és a látogatói élmény javítása érd
 4. Kik láthatják az adataidat? (Adatfeldolgozók listája)
 Vállalkozásom egyszemélyes, így a személyes történeteidet és rajzaidat kizárólag én látom. A technikai és adminisztratív folyamatok biztosításához azonban megbízható külső szoftvereket és partnereket (adatfeldolgozókat) veszek igénybe:
 * Tárhely és infrastruktúra: Rackhost Zrt. (domain) és Vercel Inc. (weboldal motor)
+* Saját regisztrációs felület és infrastruktúra: Cloudflare (a saját regisztrációs/űrlapfelület és webes forgalom kezelése, biztonsága és kiszolgálása érdekében).
 * Könyvelés és Számlázás: CZÉG-AI Kft. (8640 Fonyód, Béke utca 31.) és a Számlázz.hu (KBOSS.hu Kft.)
 * Fizetési szolgáltató: Stripe Inc.
 * Időpontfoglalás és Kommunikáció: Cal.com, Google Meet (Google Ireland Ltd.)
