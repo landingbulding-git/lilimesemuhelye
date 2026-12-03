@@ -27,7 +27,7 @@ const env = {
   TURNSTILE_HOSTNAMES: 'good.example',
   DB: { prepare: (sql) => ({ bind: (...values) => ({ run: async () => ({ meta: { changes: 1, last_row_id: inserts.push({ sql, values }) } }) }) }) },
 };
-const valid = { form: 'resident', name: ' Teszt Anna ', phone: '+36 20 123 4567', email: 'A@Example.com', terms: 'on', 'cf-turnstile-response': 't' };
+const valid = { form: 'resident', name: ' Teszt Anna ', phone: '+36 20 123 4567', email: 'A@Example.com', age: 'on', terms: 'on', privacy: 'on', declaration: 'on', 'cf-turnstile-response': 't' };
 const post = (over = {}, e = env) =>
   onRequestPost({ env: e, waitUntil: (p) => pending.push(p), request: new Request('https://x/api/register', { method: 'POST', body: new URLSearchParams({ ...valid, ...over }) }) });
 
@@ -38,7 +38,7 @@ test('stores a valid signup, trimmed, with the email lowercased', async () => {
 });
 
 test('rejects bad input without storing', async () => {
-  for (const over of [{ form: 'toString' }, { terms: '' }, { name: '   ' }, { phone: 'abc' }, { email: 'a@b' }, { name: 'x'.repeat(201) }]) {
+  for (const over of [{ form: 'toString' }, { age: '' }, { terms: '' }, { privacy: '' }, { declaration: '' }, { name: '   ' }, { phone: 'abc' }, { email: 'a@b' }, { name: 'x'.repeat(201) }]) {
     assert.equal((await post(over)).status, 400, JSON.stringify(over));
   }
   assert.equal(inserts.length, 0);
@@ -136,3 +136,25 @@ test('a repeated organisation signup is not emailed twice', async () => {
   assert.equal(emails.length, 1);
 });
 
+
+test('signing up again records acceptance of a newer version, without a second email', async () => {
+  const db = new DatabaseSync(':memory:');
+  const dir = new URL('../migrations/', import.meta.url);
+  for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), 'utf8'));
+  const real = { ...withKey, DB: { prepare: (sql) => ({ bind: (...v) => ({ run: async () => {
+    const r = db.prepare(sql).run(...v);
+    return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } };
+  } }) }) } };
+  await post({}, real);
+  await organisation({}, real);
+  db.exec("UPDATE residents SET terms_version = 'old'; UPDATE organisations SET terms_version = 'old'");
+  verdict = { ...verdict, action: 'resident' };
+  await post({}, real);
+  await organisation({}, real);
+  for (const table of ['residents', 'organisations']) {
+    const row = db.prepare(`SELECT * FROM ${table}`).get();
+    assert.notEqual(row.terms_version, 'old', table);
+    assert.ok(row.terms_accepted_at, table);
+  }
+  assert.equal(emails.length, 1);
+});

@@ -17,6 +17,22 @@ interface Props {
 }
 
 const { formType, nextPage, pageTitle, description, heading, subtitle, fields, videoSrc } = Astro.props;
+const LEGAL = 'https://lilimesemuhelye.hu';
+const terms = { href: `${LEGAL}/aszf`, label: 'ÁSZF-et' };
+const privacy = { href: `${LEGAL}/adatvedelem`, label: 'Adatvédelmi Tájékoztatót' };
+// All required; /api/register checks the same names.
+const consents: { name: string; text: string; link?: { href: string; label: string } }[] =
+  formType === 'resident'
+    ? [
+        { name: 'age', text: 'Elmúltam 18 éves' },
+        { name: 'terms', text: 'Elolvastam és elfogadom az', link: terms },
+        { name: 'privacy', text: 'Megismertem az', link: privacy },
+        { name: 'declaration', text: 'Megismertem és elfogadom a', link: { href: `${LEGAL}/nyilatkozat`, label: 'Felelősségkizáró és Egészségügyi Nyilatkozatot' } },
+      ]
+    : [
+        { name: 'terms', text: 'Megismertem és elfogadom az', link: terms },
+        { name: 'privacy', text: 'Megismertem és elfogadom az', link: privacy },
+      ];
 // Public by design. Local testing overrides it with Cloudflare's test key.
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167PGDw8zI';
 ---
@@ -63,11 +79,14 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAGbJEn167P
             ))
           }
 
-          <label class="mt-[4px] flex cursor-pointer items-start gap-[12px] text-[14px] leading-[1.5]">
-            <input type="checkbox" name="terms" required class="mt-[2px] h-[18px] w-[18px] flex-none accent-terracotta" />
-            {/* TODO: link the terms once the text exists. */}
-            <span>Elfogadom a feltételeket.</span>
-          </label>
+          <div class="mt-[4px] flex flex-col gap-[12px]">
+            {consents.map((c) => (
+              <label class="flex cursor-pointer items-start gap-[12px] text-[14px] leading-[1.5]">
+                <input type="checkbox" name={c.name} required class="mt-[2px] h-[18px] w-[18px] flex-none accent-terracotta" />
+                <span>{c.text}{c.link && <Fragment>{' '}<a href={c.link.href} target="_blank" rel="noopener" class="text-slate underline underline-offset-4">{c.link.label}</a></Fragment>}.</span>
+              </label>
+            ))}
+          </div>
 
           <div id="turnstile" data-sitekey={siteKey} data-action={formType}></div>
 

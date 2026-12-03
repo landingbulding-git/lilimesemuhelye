@@ -28,7 +28,7 @@ beforeEach(() => {
 
 const request = (body) => new Request('https://x.example/api', { method: 'POST', body: new URLSearchParams(body) });
 const signUp = async (name = 'Teszt Anna') => {
-  const body = { form: 'resident', name, phone: '+36201234567', email: `a@b.hu`, terms: 'on', 'cf-turnstile-response': 't' };
+  const body = { form: 'resident', name, phone: '+36201234567', email: `a@b.hu`, age: 'on', terms: 'on', privacy: 'on', declaration: 'on', 'cf-turnstile-response': 't' };
   const res = await register({ env, request: request(body), waitUntil() {} });
   assert.equal(res.status, 200);
   return (await res.json()).token;
@@ -54,21 +54,17 @@ test('an unknown key changes nothing but looks the same', async () => {
 
 test('rejects unknown questions and values', async () => {
   const token = await signUp();
-  for (const [t, q, v] of [[token, 'name', 'x'], [token, 'days', 'toString'], [token, 'declaration', 'no'], ['', 'days', 'any']]) {
+  for (const [t, q, v] of [[token, 'name', 'x'], [token, 'days', 'toString'], [token, 'declaration', 'accepted'], ['', 'days', 'any']]) {
     assert.equal(await send(t, q, v), 400);
   }
   assert.equal(row().name, 'Teszt Anna');
 });
 
-test('accepts the declaration only after all answers, then locks them', async () => {
+test('locks the answers once every question is answered', async () => {
   const token = await signUp();
-  await send(token, 'declaration', 'accepted');
-  assert.equal(row().declaration_accepted_at, null);
-  for (const [q, v] of all) await send(token, q, v);
+  await send(token, 'days', 'weekend');
   await send(token, 'days', 'any'); // going back before finishing is allowed
-  await send(token, 'declaration', 'accepted');
-  assert.ok(row().declaration_accepted_at);
-  assert.equal(row().declaration_version, '1');
+  for (const [q, v] of all.filter(([q]) => q !== 'days')) await send(token, q, v);
   await send(token, 'days', 'weekday');
   assert.equal(row().days, 'any');
 });
@@ -79,7 +75,6 @@ test('signing up again resumes unfinished questions but never unlocks finished o
   await send(first, 'days', 'weekday');
   assert.equal(row().days, null);
   for (const [q, v] of all) await send(second, q, v);
-  await send(second, 'declaration', 'accepted');
   const third = await signUp();
   assert.ok(third, 'a repeat still receives a key');
   await send(third, 'stay', 'months');

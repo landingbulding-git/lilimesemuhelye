@@ -51,9 +51,13 @@ Ten wrong passwords lock that IP address for 15 minutes.
 
 Defined in `lib/questions.js`. `/api/register` returns a one-time key to a
 resident (only its hash is stored) and `/api/answers` saves each answer with it.
-Once the declaration is accepted, the answers are locked. Signing up again with
-the same details resumes unfinished questions. Bump `DECLARATION.version` when
-its wording changes.
+Once every question is answered, the answers are locked. Signing up again with
+the same details resumes unfinished questions.
+
+## Consents
+
+Both forms require checkboxes linking to the legal pages on the main site. Bump
+`TERMS_VERSION` in `functions/api/register.js` when those texts change.
 
 ## Email
 
@@ -69,4 +73,5 @@ is only logged; the signup is kept. Local runs send nothing, because
 
 - Email notification of new signups.
 - No retry or admin marker for a failed invite email.
-- Videos and the terms (Feltételek) are placeholders.
+- Videos are placeholders.
+- No deletion after the retention periods in the privacy policy.

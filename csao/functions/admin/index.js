@@ -84,7 +84,7 @@ function answer(question, value) {
 }
 
 function state(r) {
-  if (r.declaration_accepted_at) return tag('green', 'Teljes');
+  if (QUESTIONS.every((q) => r[q.key])) return tag('green', 'Teljes');
   return QUESTIONS.some((q) => r[q.key]) ? tag('yellow', 'Részleges') : tag('gray', 'Nincs válasz');
 }
 
@@ -100,8 +100,6 @@ const VIEWS = {
       ['☎', 'Telefon', (r) => tel(r.phone)],
       ['@', 'E-mail', (r) => mail(r.email)],
       ...QUESTIONS.map((q) => ['▾', q.short, (r) => answer(q, r[q.key])]),
-      ['☑', 'Nyilatkozat', (r) =>
-        r.declaration_accepted_at ? `<span title="${esc(r.declaration_version)}. változat">✓ ${esc(when(r.declaration_accepted_at))}</span>` : EMPTY],
       ['🕒', 'Jelentkezett', (r) => esc(when(r.created_at))],
     ],
   },

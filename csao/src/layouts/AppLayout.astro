@@ -11,6 +11,12 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
+const LEGAL = 'https://lilimesemuhelye.hu';
+const links = [
+  ['/aszf', 'ÁSZF'],
+  ['/adatvedelem', 'Adatvédelmi Tájékoztató'],
+  ['/nyilatkozat', 'Felelősségkizáró és Egészségügyi Nyilatkozat'],
+];
 ---
 
 <!doctype html>
@@ -25,5 +31,16 @@ const { title, description } = Astro.props;
   </head>
   <body>
     <slot />
+    <footer class="flex flex-col items-center gap-[12px] border-t border-hairline px-[max(20px,4vw)] py-[32px] text-center text-[13px] leading-[1.6]">
+      <nav aria-label="Jogi tudnivalók" class="flex flex-wrap justify-center gap-x-[20px] gap-y-[8px]">
+        {links.map(([path, label]) => (
+          <a href={LEGAL + path} target="_blank" rel="noopener" class="text-slate underline underline-offset-4">{label}</a>
+        ))}
+      </nav>
+      <p class="m-0">
+        Török Viktória Lili E.V. · 6728 Szeged, Alkotmány utca 38. · Adószám: 49365520-1-26 · Nyilvántartási szám: 59069373 ·
+        <a href="mailto:lili@lilimesemuhelye.hu" class="text-slate">lili@lilimesemuhelye.hu</a>
+      </p>
+    </footer>
   </body>
 </html>

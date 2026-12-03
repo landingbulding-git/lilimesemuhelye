@@ -3,9 +3,9 @@
 // Started by the "csao:questions" event, which carries the answers key.
 import { Image } from 'astro:assets';
 import lili from '../assets/lili.webp';
-import { QUESTIONS, DECLARATION } from '../../lib/questions.js';
+import { QUESTIONS } from '../../lib/questions.js';
 
-const total = QUESTIONS.length + 1;
+const total = QUESTIONS.length;
 const title = 'm-0 font-display text-[clamp(24px,2.4vw,34px)] leading-[1.22] font-normal text-pretty outline-none';
 ---
 
@@ -42,24 +42,6 @@ const title = 'm-0 font-display text-[clamp(24px,2.4vw,34px)] leading-[1.22] fon
     ))
   }
 
-  <section data-step="declaration" hidden class="step flex flex-col gap-[20px]">
-    <h2 tabindex="-1" class={title}>{DECLARATION.title}</h2>
-    <div class="flex flex-col gap-[10px] text-[15px] leading-[1.6]">
-      <p class="m-0">{DECLARATION.intro}</p>
-      <ul class="m-0 flex list-disc flex-col gap-[8px] pl-[20px]">
-        {DECLARATION.points.map((point) => <li>{point}</li>)}
-      </ul>
-    </div>
-    <label class="flex cursor-pointer items-start gap-[12px] text-[16px]">
-      <input id="declare" type="checkbox" class="mt-[3px] h-[20px] w-[20px] flex-none accent-terracotta" />
-      <span>{DECLARATION.accept}</span>
-    </label>
-    <p class="m-0 text-[14px] leading-[1.55] italic">{DECLARATION.unsure}</p>
-    <button id="finish" type="button" disabled class="btn-apricot w-full cursor-pointer px-[34px] py-[15px] text-[17px] font-semibold disabled:cursor-default disabled:opacity-60">
-      {DECLARATION.submit}
-    </button>
-  </section>
-
   <section data-step="thanks" hidden class="step flex flex-col items-center gap-[22px] text-center">
     <h2 tabindex="-1" class={title}>Köszönöm szépen a válaszaidat és a jelentkezésedet.</h2>
     <p class="m-0 text-[17px] leading-[1.6]">Hamarosan kapcsolatba lépek veled személyesen is.</p>
@@ -77,8 +59,6 @@ const title = 'm-0 font-display text-[clamp(24px,2.4vw,34px)] leading-[1.22] fon
   const steps = [...root.querySelectorAll<HTMLElement>('.step')];
   const total = steps.length - 1; // the thank-you screen is not counted
   const back = root.querySelector<HTMLButtonElement>('#back')!;
-  const declare = root.querySelector<HTMLInputElement>('#declare')!;
-  const finish = root.querySelector<HTMLButtonElement>('#finish')!;
   const error = root.querySelector<HTMLElement>('#answer-error')!;
   let token = '';
   let index = 0;
@@ -120,8 +100,6 @@ const title = 'm-0 font-display text-[clamp(24px,2.4vw,34px)] leading-[1.22] fon
     save(step.dataset.step!, choice.dataset.value!);
   });
   back.addEventListener('click', () => !saving && show(index - 1));
-  declare.addEventListener('change', () => (finish.disabled = !declare.checked));
-  finish.addEventListener('click', () => declare.checked && save('declaration', 'accepted'));
 
   document.addEventListener('csao:questions', (e) => {
     token = (e as CustomEvent<string>).detail;

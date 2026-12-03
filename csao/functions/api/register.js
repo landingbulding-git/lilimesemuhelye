@@ -1,13 +1,15 @@
 // Cloudflare Pages Function: POST /api/register. Never returns stored signups.
 import { sendInvite } from '../../lib/invite-email.js';
 import { hashToken } from '../../lib/token.js';
+import { ALL_ANSWERED } from '../../lib/questions.js';
 
-// Bump when the terms text is published or changes.
-const TERMS_VERSION = 'nincs-kozzeteve';
+// Bump when the ÁSZF, privacy policy or declaration on the main site changes.
+const TERMS_VERSION = '2026-12-03';
 
 const FORMS = {
   organisation: {
     table: 'organisations',
+    consents: ['terms', 'privacy'],
     // form field -> [column, type]
     fields: {
       organisation: ['name', 'text'],
@@ -18,6 +20,7 @@ const FORMS = {
   },
   resident: {
     table: 'residents',
+    consents: ['age', 'terms', 'privacy', 'declaration'],
     fields: {
       name: ['name', 'text'],
       phone: ['phone', 'tel'],
@@ -68,9 +71,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const type = data.get('form');
   if (!Object.hasOwn(FORMS, type)) return reply(400, FAILED);
-  const { table, fields } = FORMS[type];
+  const { table, consents, fields } = FORMS[type];
 
-  if (data.get('terms') !== 'on') return reply(400, 'A feltételek elfogadása szükséges.');
+  if (!consents.every((c) => data.get(c) === 'on')) return reply(400, 'Minden jelölőnégyzet kipipálása szükséges.');
   const columns = [];
   const values = [];
   for (const [field, [column, kind]] of Object.entries(fields)) {
@@ -100,7 +103,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
     type === 'resident'
       ? `ON CONFLICT (email, name, phone) DO UPDATE SET
           organisation_name = COALESCE(organisation_name, excluded.organisation_name),
-          answers_token_hash = CASE WHEN declaration_accepted_at IS NULL THEN excluded.answers_token_hash ELSE answers_token_hash END`
+          answers_token_hash = CASE WHEN ${ALL_ANSWERED} THEN answers_token_hash ELSE excluded.answers_token_hash END,
+          terms_accepted_at = CASE WHEN terms_version = excluded.terms_version THEN terms_accepted_at ELSE CURRENT_TIMESTAMP END,
+          terms_version = excluded.terms_version`
       : 'ON CONFLICT DO NOTHING';
   try {
     // A repeat answers like a first signup, so nobody can probe who is registered.
@@ -113,6 +118,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (type === 'organisation' && meta.changes > 0) {
       const [name, email] = values;
       waitUntil(sendInvite(env, { id: meta.last_row_id, name, email }));
+    } else if (type === 'organisation') {
+      // A repeat records acceptance of a newer version, without a second email.
+      await env.DB.prepare(
+        `UPDATE organisations SET terms_version = ?, terms_accepted_at = CURRENT_TIMESTAMP
+          WHERE ${columns.slice(0, -1).map((c) => `${c} = ?`).join(' AND ')} AND terms_version != ?`,
+      )
+        .bind(TERMS_VERSION, ...values.slice(0, -1), TERMS_VERSION)
+        .run();
     }
   } catch (err) {
     console.error('signup insert failed', table, err.message);

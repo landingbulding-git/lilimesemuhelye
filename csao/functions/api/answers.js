@@ -1,6 +1,6 @@
 // Cloudflare Pages Function: POST /api/answers. Saves one answer at a time for
 // the resident holding the key that /api/register handed out. Never returns data.
-import { QUESTIONS, DECLARATION } from '../../lib/questions.js';
+import { QUESTIONS, ALL_ANSWERED } from '../../lib/questions.js';
 import { hashToken } from '../../lib/token.js';
 
 const FAILED = 'A válasz mentése nem sikerült. Érdemes újra próbálni.';
@@ -19,12 +19,8 @@ export async function onRequestPost({ request, env }) {
   const question = QUESTIONS.find((q) => q.key === key);
   if (question && typeof value === 'string' && Object.hasOwn(question.options, value)) {
     // `question.key` comes from our own list, never from the request.
-    sql = `UPDATE residents SET ${question.key} = ? WHERE answers_token_hash = ? AND declaration_accepted_at IS NULL`;
+    sql = `UPDATE residents SET ${question.key} = ? WHERE answers_token_hash = ? AND NOT (${ALL_ANSWERED})`;
     values = [value];
-  } else if (key === 'declaration' && value === 'accepted') {
-    sql = `UPDATE residents SET declaration_accepted_at = CURRENT_TIMESTAMP, declaration_version = ?
-      WHERE answers_token_hash = ? AND declaration_accepted_at IS NULL AND ${QUESTIONS.map((q) => `${q.key} IS NOT NULL`).join(' AND ')}`;
-    values = [DECLARATION.version];
   } else {
     return reply(400, FAILED);
   }

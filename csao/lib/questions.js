@@ -28,17 +28,5 @@ export const QUESTIONS = [
   },
 ];
 
-// Bump the version whenever the wording changes, so each acceptance stays traceable.
-export const DECLARATION = {
-  version: '1',
-  title: 'Mielőtt befejezed',
-  intro: 'Kijelentem, hogy:',
-  points: [
-    'jelenleg nem vagyok akut krízisállapotban, és nem állok olyan pszichiátriai vagy pszichológiai kezelés alatt, amely kizárná a részvételt az önismereti munkában;',
-    'ha lelki egészségem miatt szakemberhez járok, egyeztettem vele a részvételt, és jóváhagyta;',
-    'tudom, hogy a mesefoglalkozás nem terápia, és nem helyettesíti az orvosi kezelést.',
-  ],
-  accept: 'Elolvastam, és elfogadom.',
-  unsure: 'Ha valamiben bizonytalan vagy, semmi baj: zárd be az oldalt, és megbeszéljük személyesen.',
-  submit: 'Befejezem',
-};
+// SQL condition: true once every question has an answer, which locks them.
+export const ALL_ANSWERED = QUESTIONS.map((q) => `${q.key} IS NOT NULL`).join(' AND ');
