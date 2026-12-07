@@ -62,13 +62,52 @@ test('locks an address after ten wrong passwords, only for that address', async 
   assert.equal((await from('2.2.2.2', PASSWORD)).status, 200);
 });
 
-test('shows which shelter a woman came from, and offers no way to change data', async () => {
+const addResident = (name = 'Teszt Anna') =>
   db.exec(`INSERT INTO residents (name, phone, email, organisation_name, terms_version)
-    VALUES ('Teszt Anna', '+36301234567', 'c@d.hu', 'Teszt <Otthon>', 'v')`);
+    VALUES ('${name}', '+36301234567', 'c@d.hu', 'Teszt <Otthon>', 'v')`);
+const names = (table) => db.prepare(`SELECT name FROM ${table} ORDER BY id`).all().map((r) => r.name);
+const post = (body, headers = {}) =>
+  admin.onRequestPost({
+    env,
+    request: new Request('https://x.example/admin', {
+      method: 'POST',
+      headers: { Authorization: auth(PASSWORD), Origin: 'https://x.example', ...headers },
+      body: new URLSearchParams(body),
+    }),
+  });
+
+test('shows which shelter a woman came from, with a refresh link and a delete button', async () => {
+  addResident();
   const html = await (await get({ Authorization: auth(PASSWORD) })).text();
   assert.match(html, /Teszt &#60;Otthon&#62;/);
-  assert.doesNotMatch(html, /<button|<form/);
-  assert.equal(admin.onRequestPost, undefined);
+  assert.match(html, /<a class="refresh" href="\?view=nok">/);
+  assert.match(html, /<input type="hidden" name="id" value="1">\s*<button>Végleges törlés<\/button>/);
+});
+
+test('deletes only the chosen signup, and returns to the same view', async () => {
+  addResident();
+  addResident('Másik Nő');
+  const res = await post({ view: 'nok', id: '1' });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('Location'), '/admin?view=nok');
+  assert.deepEqual(names('residents'), ['Másik Nő']);
+  assert.equal(names('organisations').length, 1);
+
+  assert.equal((await post({ view: 'szervezetek', id: '1' })).status, 303);
+  assert.equal(names('organisations').length, 0);
+  assert.deepEqual(names('residents'), ['Másik Nő']);
+});
+
+test('refuses forged, unauthenticated or malformed deletes', async () => {
+  addResident();
+  const body = { view: 'nok', id: '1' };
+  assert.equal((await post(body, { Origin: 'https://evil.example' })).status, 403);
+  assert.equal((await post(body, { Origin: 'null' })).status, 403);
+  assert.equal((await post(body, { Authorization: auth('rossz') })).status, 401);
+  for (const bad of [{ view: 'toString', id: '1' }, { view: 'nok', id: '1 OR 1=1' }, { view: 'nok', id: '0' }, { view: 'nok' }]) {
+    assert.equal((await post(bad)).status, 400, JSON.stringify(bad));
+  }
+  assert.deepEqual(names('residents'), ['Teszt Anna']);
 });
 
 test('opens on the women, and an unknown view falls back to them', async () => {

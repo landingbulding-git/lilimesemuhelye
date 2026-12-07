@@ -1,4 +1,4 @@
-// Cloudflare Pages Function: /admin. Read-only list of signups.
+// Cloudflare Pages Function: /admin. Lists signups and deletes them.
 // HTTP Basic auth (user "admin", password in the ADMIN_PASSWORD secret).
 
 import { QUESTIONS } from '../../lib/questions.js';
@@ -10,8 +10,9 @@ const WINDOW_SECONDS = 15 * 60;
 const HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'no-store',
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
-  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  // Not "no-referrer": that would blank the Origin header the delete check relies on.
+  'Referrer-Policy': 'same-origin',
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
 };
@@ -91,6 +92,7 @@ function state(r) {
 // Each view is a list of columns: [icon, heading, cell].
 const VIEWS = {
   nok: {
+    table: 'residents',
     icon: '👩',
     title: 'Jelentkező nők',
     columns: [
@@ -104,6 +106,7 @@ const VIEWS = {
     ],
   },
   szervezetek: {
+    table: 'organisations',
     icon: '🏠',
     title: 'Szervezetek',
     columns: [
@@ -116,14 +119,24 @@ const VIEWS = {
   },
 };
 
-function table(columns, rows) {
+// Opening the bin only reveals the confirming button, so one stray click deletes nothing.
+// <details> does this without any script, which the security policy forbids.
+const remove = (view, row) => `<details><summary title="Törlés" aria-label="${esc(row.name)} törlése">🗑</summary>
+<form method="post"><input type="hidden" name="view" value="${view}"><input type="hidden" name="id" value="${row.id}">
+<button>Végleges törlés</button></form></details>`;
+
+function table(view, rows) {
+  const { columns } = VIEWS[view];
   const head = columns.map(([icon, heading]) => `<th scope="col"><span class="icon" aria-hidden="true">${icon}</span>${esc(heading)}</th>`).join('');
   const body = rows.length
-    ? rows.map((row) => `<tr>${columns.map(([, , cell]) => `<td>${cell(row)}</td>`).join('')}</tr>`).join('')
-    : `<tr><td colspan="${columns.length}" class="empty">Még nincs regisztráció.</td></tr>`;
-  return `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
-<p class="count">Összesen: <strong>${rows.length}</strong></p>`;
+    ? rows.map((row) => `<tr>${columns.map(([, , cell]) => `<td>${cell(row)}</td>`).join('')}<td>${remove(view, row)}</td></tr>`).join('')
+    : `<tr><td colspan="${columns.length + 1}" class="empty">Még nincs regisztráció.</td></tr>`;
+  const now = new Date().toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest' });
+  return `<div class="scroll"><table><thead><tr>${head}<th scope="col" aria-label="Törlés"></th></tr></thead><tbody>${body}</tbody></table></div>
+<p class="count">Összesen: <strong>${rows.length}</strong> · Frissítve: ${now}</p>`;
 }
+
+const REFRESH_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
 
 const STYLE = `
 *{box-sizing:border-box}
@@ -142,7 +155,16 @@ h1{margin:10px 0 20px;font-size:32px;line-height:1.2;font-weight:700}
 .scroll{overflow:auto;max-height:calc(100vh - 250px);border-top:1px solid #e9e9e7}
 table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;white-space:nowrap}
 th,td{height:36px;padding:6px 10px;border-bottom:1px solid #e9e9e7;border-right:1px solid #e9e9e7;max-width:280px;overflow:hidden;text-overflow:ellipsis}
-th:last-child,td:last-child{border-right:0}
+th:last-child,td:last-child{border-right:0;position:sticky;right:0;background:#fff;border-left:1px solid #e9e9e7;text-align:center}
+th:last-child{z-index:2}
+summary{cursor:pointer;list-style:none;padding:0 4px;border-radius:4px}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:#efeeeb}
+form{margin:4px 0 0}
+button{border:0;border-radius:6px;padding:4px 10px;background:#eb5757;color:#fff;font:inherit;cursor:pointer}
+.bar{display:flex;align-items:center;justify-content:space-between}
+.refresh{display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;padding:5px 10px;border-radius:6px;color:#5f5e5b;text-decoration:none}
+.refresh:hover{background:#efeeeb}
 th{position:sticky;top:0;z-index:1;background:#fff;color:#787774;font-weight:400}
 th:first-child,td:first-child{position:sticky;left:0;background:#fff}
 td:first-child{font-weight:500}
@@ -165,7 +187,7 @@ th:first-child,td:first-child{max-width:150px}
 }`;
 
 function page(view, rows) {
-  const { icon, title, columns } = VIEWS[view];
+  const { icon, title } = VIEWS[view];
   const links = Object.entries(VIEWS)
     .map(([key, v]) => `<a href="?view=${key}"${key === view ? ' aria-current="page"' : ''}><span aria-hidden="true">${v.icon}</span>${v.title}<span>${rows[key].length}</span></a>`)
     .join('');
@@ -177,8 +199,8 @@ function page(view, rows) {
 <main>
 <div class="page-icon" aria-hidden="true">${icon}</div>
 <h1>${title}</h1>
-<span class="view">▦ Táblázat</span>
-${table(columns, rows[view])}
+<div class="bar"><span class="view">▦ Táblázat</span><a class="refresh" href="?view=${view}">${REFRESH_ICON}Frissítés</a></div>
+${table(view, rows[view])}
 </main></div></body></html>`;
 }
 
@@ -191,4 +213,19 @@ export async function onRequestGet({ request, env }) {
   const requested = new URL(request.url).searchParams.get('view');
   const view = Object.hasOwn(VIEWS, requested) ? requested : 'nok';
   return new Response(page(view, { nok: residents, szervezetek: organisations }), { headers: HEADERS });
+}
+
+export async function onRequestPost({ request, env }) {
+  const denied = await guard(request, env);
+  if (denied) return denied;
+  // The browser resends the password on cross-site posts too, so require our own origin.
+  const url = new URL(request.url);
+  if (request.headers.get('Origin') !== url.origin) return plain(403, 'Tiltott kérés.');
+  const data = await request.formData().catch(() => null);
+  const view = data?.get('view');
+  const id = Number(data?.get('id'));
+  if (!Object.hasOwn(VIEWS, view) || !Number.isInteger(id) || id < 1) return plain(400, 'Hibás kérés.');
+  await env.DB.prepare(`DELETE FROM ${VIEWS[view].table} WHERE id = ?`).bind(id).run();
+  // Redirect so that refreshing does not repeat the delete.
+  return new Response(null, { status: 303, headers: { Location: `${url.pathname}?view=${view}` } });
 }
