@@ -65,7 +65,7 @@ Vállalkozásom egyszemélyes, így a személyes történeteidet és rajzaidat k
 * Űrlapok és Visszajelzések: Tally.so és Videoask.com
 * Logisztika: Harmadik fél webáruházak (eseti jelleggel, ahonnan a csomagot rendelem) és futárszolgálatok (pl. Packeta Hungary Kft., GLS General Logistics Systems Hungary Kft.)
 * Mesterséges Intelligencia / Leiratok: tldv.io (Kizárólag akkor rögzít és készít leiratot, ha te ezt a "Saját mese" elkészítéséhez előzetesen jóváhagytad.)
-* Hírlevél és rendszerüzenetek küldése: Sequenzy.com (hírlevél, valamint a regisztráló szervezeteknek küldött meghívó e-mail)
+* Hírlevél és rendszerüzenetek küldése: Sequenzy.com (hírlevél, a regisztráló szervezeteknek küldött meghívó e-mail, valamint a regisztráló anyaotthoni lakóknak küldött visszaigazoló e-mail)
 A partnerek az adatokat kizárólag az én utasításaim alapján, a jogszabályi keretek betartásával kezelhetik. Fenntartom a jogot, hogy a szolgáltatás minőségének javítása érdekében az adatfeldolgozók listáját frissítsem, amelyről a jelen tájékoztató módosításával értesítem a felhasználókat.
 5. Milyen jogaid vannak az adataiddal kapcsolatban?
 A GDPR értelmében téged széleskörű jogok illetnek meg a személyes adataid felett:
@@ -81,4 +81,4 @@ Ha úgy érzed, hogy az adatkezelés során megsértettem a jogaidat, panasszal 
 * Cím: 1055 Budapest, Falk Miksa utca 9-11.
 * E-mail: ugyfelszolgalat@naih.hu
 * Weboldal: www.naih.hu Valamint jogodban áll a lakóhelyed szerint illetékes törvényszékhez fordulni.
-A tájékoztató hatálybalépésének ideje: 2026. december 3. Kijelentem, hogy jelen adatvédelmi tájékoztatóban foglaltak a valóságnak és az aktuális európai uniós, valamint magyar jogszabályoknak megfelelnek.
+A tájékoztató hatálybalépésének ideje: 2026. december 7. Kijelentem, hogy jelen adatvédelmi tájékoztatóban foglaltak a valóságnak és az aktuális európai uniós, valamint magyar jogszabályoknak megfelelnek.

@@ -4,7 +4,7 @@ import { hashToken } from '../../lib/token.js';
 import { ALL_ANSWERED } from '../../lib/questions.js';
 
 // Bump when the ÁSZF, privacy policy or declaration on the main site changes.
-const TERMS_VERSION = '2026-12-03';
+const TERMS_VERSION = '2026-12-07';
 
 const FORMS = {
   organisation: {
