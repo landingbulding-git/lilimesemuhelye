@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestPost } from '../functions/api/register.js';
+import { givenName } from '../lib/email.js';
 
 let verdict;
 let inserts;
@@ -25,7 +26,7 @@ beforeEach(() => {
 const env = {
   TURNSTILE_SECRET: 's',
   TURNSTILE_HOSTNAMES: 'good.example',
-  DB: { prepare: (sql) => ({ bind: (...values) => ({ run: async () => ({ meta: { changes: 1, last_row_id: inserts.push({ sql, values }) } }) }) }) },
+  DB: { prepare: (sql) => ({ bind: (...values) => ({ first: async () => null, run: async () => ({ meta: { changes: 1, last_row_id: inserts.push({ sql, values }) } }) }) }) },
 };
 const valid = { form: 'resident', name: ' Teszt Anna ', phone: '+36 20 123 4567', email: 'A@Example.com', age: 'on', terms: 'on', privacy: 'on', declaration: 'on', 'cf-turnstile-response': 't' };
 const post = (over = {}, e = env) =>
@@ -63,7 +64,7 @@ test('both forms write to the real schema, and only an exact repeat is ignored',
   const db = new DatabaseSync(':memory:');
   const dir = new URL('../migrations/', import.meta.url);
   for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), 'utf8'));
-  const real = { ...env, DB: { prepare: (sql) => ({ bind: (...v) => ({ run: async () => {
+  const real = { ...env, DB: { prepare: (sql) => ({ bind: (...v) => ({ first: async () => db.prepare(sql).get(...v), run: async () => {
     const r = db.prepare(sql).run(...v);
     return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } };
   } }) }), } };
@@ -111,8 +112,9 @@ test('does not greet with a name that carries a web address', async () => {
   assert.equal(emails[0].body.variables.SZERVEZET_NEV, 'Szervezet');
 });
 
-test('sends nothing to mothers, on rejected input, or without a key', async () => {
-  await post({}, withKey);
+test('sends nothing on rejected input or without a key', async () => {
+  await post({ terms: '' }, withKey);
+  await post({}, env);
   await organisation({ terms: '' });
   await organisation({}, env);
   assert.equal(emails.length, 0);
@@ -127,7 +129,7 @@ test('a repeated organisation signup is not emailed twice', async () => {
   const db = new DatabaseSync(':memory:');
   const dir = new URL('../migrations/', import.meta.url);
   for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), 'utf8'));
-  const real = { ...withKey, DB: { prepare: (sql) => ({ bind: (...v) => ({ run: async () => {
+  const real = { ...withKey, DB: { prepare: (sql) => ({ bind: (...v) => ({ first: async () => db.prepare(sql).get(...v), run: async () => {
     const r = db.prepare(sql).run(...v);
     return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } };
   } }) }) } };
@@ -137,11 +139,11 @@ test('a repeated organisation signup is not emailed twice', async () => {
 });
 
 
-test('signing up again records acceptance of a newer version, without a second email', async () => {
+test('signing up again records acceptance of a newer version, without another email', async () => {
   const db = new DatabaseSync(':memory:');
   const dir = new URL('../migrations/', import.meta.url);
   for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), 'utf8'));
-  const real = { ...withKey, DB: { prepare: (sql) => ({ bind: (...v) => ({ run: async () => {
+  const real = { ...withKey, DB: { prepare: (sql) => ({ bind: (...v) => ({ first: async () => db.prepare(sql).get(...v), run: async () => {
     const r = db.prepare(sql).run(...v);
     return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } };
   } }) }) } };
@@ -156,5 +158,52 @@ test('signing up again records acceptance of a newer version, without a second e
     assert.notEqual(row.terms_version, 'old', table);
     assert.ok(row.terms_accepted_at, table);
   }
-  assert.equal(emails.length, 1);
+  // One welcome and one invite from the first signups, nothing from the repeats.
+  assert.deepEqual(emails.map((e) => e.body.slug), ['mesezo-koszontes', 'untitled-transactional-email']);
 });
+
+const memory = () => {
+  const db = new DatabaseSync(':memory:');
+  const dir = new URL('../migrations/', import.meta.url);
+  for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), 'utf8'));
+  return { ...withKey, DB: { prepare: (sql) => ({ bind: (...v) => ({ first: async () => db.prepare(sql).get(...v), run: async () => {
+    const r = db.prepare(sql).run(...v);
+    return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } };
+  } }) }) } };
+};
+
+test('welcomes a new mother by her given name, once, untracked', async () => {
+  const real = memory();
+  const signUp = async () => {
+    assert.equal((await post({ name: 'Kovács Anna' }, real)).status, 200);
+    await Promise.all(pending);
+  };
+  await signUp();
+  await signUp();
+  assert.equal(emails.length, 1);
+  const { headers, body } = emails[0];
+  assert.equal(body.slug, 'mesezo-koszontes');
+  assert.equal(body.to, 'a@example.com');
+  assert.deepEqual(body.variables, { FIRST_NAME: 'Anna' });
+  assert.deepEqual(body.trackingSettings, { clickTracking: false, openTracking: false, replyTracking: false });
+  assert.equal(headers['Idempotency-Key'], 'csao-resident-1');
+});
+
+test('never greets with anything but a plain word', () => {
+  for (const [name, greeting] of [
+    ['Szabó Kovács Éva', 'Éva'],
+    ['Nagy Anna-Mária', 'Anna-Mária'],
+    ['Zsófi', 'Zsófi'],
+    ['Nyerj https://evil.example', 'Meséző'],
+    ['Kattints evil.com', 'Meséző'],
+    ['<b>', 'Meséző'],
+  ]) {
+    assert.equal(givenName(name), greeting, name);
+  }
+});
+
+test('still registers a mother when her email fails', async () => {
+  emailStatus = 500;
+  assert.equal((await post({}, memory())).status, 200);
+});
+

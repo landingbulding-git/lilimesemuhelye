@@ -1,5 +1,5 @@
 // Cloudflare Pages Function: POST /api/register. Never returns stored signups.
-import { sendInvite } from '../../lib/invite-email.js';
+import { sendInvite, sendWelcome } from '../../lib/email.js';
 import { hashToken } from '../../lib/token.js';
 import { ALL_ANSWERED } from '../../lib/questions.js';
 
@@ -108,14 +108,21 @@ export async function onRequestPost({ request, env, waitUntil }) {
           terms_version = excluded.terms_version`
       : 'ON CONFLICT DO NOTHING';
   try {
+    // Looked up first, because the upsert reports a change for a repeat too.
+    const known =
+      type === 'resident' &&
+      (await env.DB.prepare('SELECT 1 FROM residents WHERE name = ? AND phone = ? AND email = ?').bind(...values.slice(0, 3)).first());
     // A repeat answers like a first signup, so nobody can probe who is registered.
     const { meta } = await env.DB.prepare(
       `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')}) ${onRepeat}`,
     )
       .bind(...values)
       .run();
-    // Only a new organisation gets the email, so an exact repeat sends nothing.
-    if (type === 'organisation' && meta.changes > 0) {
+    // Only a new signup gets an email, so a repeat sends nothing.
+    if (type === 'resident' && !known) {
+      const [name, , email] = values;
+      waitUntil(sendWelcome(env, { id: meta.last_row_id, name, email }));
+    } else if (type === 'organisation' && meta.changes > 0) {
       const [name, email] = values;
       waitUntil(sendInvite(env, { id: meta.last_row_id, name, email }));
     } else if (type === 'organisation') {

@@ -62,9 +62,10 @@ Both forms require checkboxes linking to the legal pages on the main site. Bump
 ## Email
 
 A new organisation gets the Sequenzy template `szervezet-meghivo` (slug
-`untitled-transactional-email`) with its invite link, sent by
-`lib/invite-email.js` using the `SEQUENZY_SEND_KEY` Pages secret. A failed send
-is only logged; the signup is kept. Local runs send nothing, because
+`untitled-transactional-email`) with its invite link, and a new mother gets
+`mesezo-koszontes`, greeted by the last word of her name. Both are sent by
+`lib/email.js` using the `SEQUENZY_SEND_KEY` Pages secret. A failed send is only
+logged; the signup is kept. Local runs send nothing, because
 `.dev.vars` has no key.
 
 ## Videos
@@ -81,5 +82,5 @@ testimonial section. Their media loads from the site's Vercel Blob store.
 ## Not done yet
 
 - Email notification of new signups.
-- No retry or admin marker for a failed invite email.
+- No retry or admin marker for a failed email.
 - No deletion after the retention periods in the privacy policy.
